@@ -1575,6 +1575,206 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
       }
     });
   </script>
+  <!-- MODAL LOGIN / DAFTAR / FORM PENJUAL & PEMBELI -->
+<div id="authModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-3">
+  <div class="bg-white rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl border border-orange-200">
+    
+    <!-- Header Modal -->
+    <div class="sticky top-0 bg-emerald-700 text-white px-4 py-3 flex items-center justify-between rounded-t-2xl z-10">
+      <h3 id="authModalTitle" class="font-bold text-base">Masuk / Daftar Pasar Warga</h3>
+      <button onclick="tutupAuthModal()" class="text-white/90 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+
+    <div class="p-4 space-y-4">
+
+      <!-- STEP 1: LOGIN / DAFTAR NOMOR WA + PIN -->
+      <div id="stepLogin" class="space-y-3">
+        <p class="text-sm text-gray-600">Cukup pakai <b>Nomor WhatsApp</b> & <b>PIN 6 angka</b>. Tanpa ribet email atau biaya SMS!</p>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">Nomor WhatsApp</label>
+          <input id="loginPhone" type="tel" placeholder="Contoh: 081234567890" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-1">PIN Keamanan (6 Angka)</label>
+          <input id="loginPin" type="password" maxlength="6" inputmode="numeric" placeholder="Contoh: 123456" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <button onclick="prosesLoginAtauDaftar()" id="btnLoginLanjut" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-base transition">
+          Lanjut
+        </button>
+      </div>
+
+      <!-- STEP 2: PILIH PERAN (PENJUAL / PEMBELI) -->
+      <div id="stepPilihPeran" class="hidden space-y-3">
+        <p class="text-sm text-gray-700 font-medium text-center">Nomor Anda belum terdaftar. Pilih peran Anda:</p>
+        <button onclick="pilihPeran('penjual')" class="w-full flex items-center gap-3 p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 hover:bg-emerald-100 text-left transition">
+          <span class="text-3xl">🏪</span>
+          <div>
+            <div class="font-bold text-emerald-900">Saya Penjual (UMKM)</div>
+            <div class="text-xs text-emerald-700">Jual produk, unggah foto & tandai lokasi toko</div>
+          </div>
+        </button>
+        <button onclick="pilihPeran('pembeli')" class="w-full flex items-center gap-3 p-4 rounded-xl border-2 border-orange-400 bg-orange-50 hover:bg-orange-100 text-left transition">
+          <span class="text-3xl">🛍️</span>
+          <div>
+            <div class="font-bold text-orange-900">Saya Pembeli (Warga)</div>
+            <div class="text-xs text-orange-700">Simpan alamat & titik peta untuk pesan lebih cepat</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- STEP 3A: FORM PENJUAL & TAMBAH PRODUK -->
+      <div id="stepFormPenjual" class="hidden space-y-3">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-800">
+          Nomor WA Penjual: <b id="labelWaPenjual">-</b>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Pemilik *</label>
+            <input id="pNamaPemilik" type="text" placeholder="Bu Siti" class="w-full border rounded-lg px-2.5 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Toko *</label>
+            <input id="pNamaToko" type="text" placeholder="Dapur Berkah" class="w-full border rounded-lg px-2.5 py-2 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Produk *</label>
+          <input id="pNamaProduk" type="text" placeholder="Contoh: Sabun Cuci Piring Lerak 500ml" class="w-full border rounded-lg px-2.5 py-2 text-sm">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori *</label>
+            <select id="pKategori" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+              <option value="Makanan & Minuman">Makanan & Minuman</option>
+              <option value="Kebersihan Rumah">Kebersihan Rumah</option>
+              <option value="Sembako & Bumbu">Sembako & Bumbu</option>
+              <option value="Fashion & Kerajinan">Fashion & Kerajinan</option>
+              <option value="Jasa & Lainnya">Jasa & Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Harga (Rp) *</label>
+            <input id="pHarga" type="number" placeholder="15000" class="w-full border rounded-lg px-2.5 py-2 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Bahan / Komposisi Produk *</label>
+          <textarea id="pBahan" rows="2" placeholder="Contoh: Ekstrak buah lerak alami, aroma nanas, tanpa bahan kimia keras" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Keunggulan Produk *</label>
+          <textarea id="pKeunggulan" rows="2" placeholder="Contoh: Ramah di tangan, ampuh angkat lemak, busa lembut & hemat" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">No. Sertifikat Halal <span class="font-normal text-gray-400">(opsional)</span></label>
+            <input id="pHalal" type="text" placeholder="ID321100..." class="w-full border rounded-lg px-2.5 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">No. HAKI / Merek <span class="font-normal text-gray-400">(opsional)</span></label>
+            <input id="pHaki" type="text" placeholder="DID2026..." class="w-full border rounded-lg px-2.5 py-2 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Unggah Foto Produk *</label>
+          <input id="pFoto" type="file" accept="image/*" class="w-full text-xs border rounded-lg p-1.5 bg-gray-50">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Kecamatan (Kota Depok) *</label>
+          <select id="pKecamatan" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+            <option value="Limo">Limo</option>
+            <option value="Beji">Beji</option>
+            <option value="Bojongsari">Bojongsari</option>
+            <option value="Cilodong">Cilodong</option>
+            <option value="Cimanggis">Cimanggis</option>
+            <option value="Cinere">Cinere</option>
+            <option value="Cipayung">Cipayung</option>
+            <option value="Pancoran Mas">Pancoran Mas</option>
+            <option value="Sawangan">Sawangan</option>
+            <option value="Sukmajaya">Sukmajaya</option>
+            <option value="Tapos">Tapos</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Alamat Lengkap Toko & Patokan *</label>
+          <textarea id="pAlamat" rows="2" placeholder="Jl. Raya Meruyung RT 02/03, dekat masjid..." class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea>
+        </div>
+
+        <!-- Peta Titik Lokasi Penjual -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-gray-700">Titik Peta Toko</label>
+            <button type="button" onclick="ambilLokasiGPS()" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold">📍 Gunakan Lokasi Saya</button>
+          </div>
+          <div id="mapPenjual" class="w-full h-44 rounded-xl border border-gray-300 z-0"></div>
+          <div class="text-[11px] text-gray-500">Koordinat: <span id="labelKoordinatPenjual">-6.377500, 106.782600</span></div>
+        </div>
+
+        <button onclick="simpanProdukPenjual()" id="btnSimpanProduk" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
+          💾 Simpan & Tayangkan Produk
+        </button>
+      </div>
+
+      <!-- STEP 3B: FORM PROFIL PEMBELI -->
+      <div id="stepFormPembeli" class="hidden space-y-3">
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-xs text-orange-800">
+          Nomor WA Pembeli: <b id="labelWaPembeli">-</b>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap *</label>
+          <input id="bNama" type="text" placeholder="Contoh: Ibu Rina" class="w-full border rounded-lg px-2.5 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Kecamatan (Kota Depok) *</label>
+          <select id="bKecamatan" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+            <option value="Limo">Limo</option>
+            <option value="Beji">Beji</option>
+            <option value="Bojongsari">Bojongsari</option>
+            <option value="Cilodong">Cilodong</option>
+            <option value="Cimanggis">Cimanggis</option>
+            <option value="Cinere">Cinere</option>
+            <option value="Cipayung">Cipayung</option>
+            <option value="Pancoran Mas">Pancoran Mas</option>
+            <option value="Sawangan">Sawangan</option>
+            <option value="Sukmajaya">Sukmajaya</option>
+            <option value="Tapos">Tapos</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Alamat Jelas & Patokan Rumah *</label>
+          <textarea id="bAlamat" rows="2" placeholder="Jl. Krukut Raya No. 12, pagar hijau..." class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea>
+        </div>
+
+        <!-- Peta Titik Lokasi Pembeli -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-gray-700">Titik Peta Pengiriman</label>
+            <button type="button" onclick="ambilLokasiGPS()" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold">📍 Gunakan Lokasi Saya</button>
+          </div>
+          <div id="mapPembeli" class="w-full h-44 rounded-xl border border-gray-300 z-0"></div>
+          <div class="text-[11px] text-gray-500">Koordinat: <span id="labelKoordinatPembeli">-6.377500, 106.782600</span></div>
+        </div>
+
+        <button onclick="simpanProfilPembeli()" id="btnSimpanPembeli" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl text-sm">
+          💾 Simpan Profil Pembeli
+        </button>
+      </div>
+
+      <!-- Hidden input koordinat -->
+      <input type="hidden" id="inputLat" value="-6.377500">
+      <input type="hidden" id="inputLng" value="106.782600">
+    </div>
+  </div>
+</div>
   <script>
 let tempPhone = '';
 let tempPin = '';
