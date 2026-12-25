@@ -1,3 +1,6 @@
+export async function onRequestGet() {
+  return Response.json({ status: "ok", message: "Backend CS AI Gemini Aktif!" });
+}
 export async function onRequestPost(context) {
   try {
     const apiKey = context.env.GEMINI_API_KEY;
