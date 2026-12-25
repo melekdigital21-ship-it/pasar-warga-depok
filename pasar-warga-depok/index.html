@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toko Berkah Limo — Pasar Warga Depok</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS CDN v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #FFFDF5;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sheet-animate {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#FFFDF5] text-gray-800 pb-28">
+
+  <!-- Wrapper Mobile-First -->
+  <div class="w-full max-w-[480px] mx-auto min-h-screen bg-[#FFFDF5] shadow-[0_0_40px_rgba(0,0,0,0.05)]">
+
+    <!-- 1. Header Toko (Hijau Emerald) -->
+    <header class="bg-gradient-to-br from-[#059669] to-[#047857] text-white px-5 pt-5 pb-6 rounded-b-[28px] shadow-md">
+      <!-- Baris Atas: Badge Status & Tombol Aksi -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span id="headerDbBadge" class="inline-flex items-center gap-1.5 bg-[#FDE047] text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm truncate">
+          <span class="w-2 h-2 rounded-full bg-emerald-700 shrink-0"></span>
+          <span id="headerDbBadgeText">Mode Lokal</span>
+        </span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Tombol Pengaturan Supabase -->
+          <button
+            type="button"
+            onclick="bukaModalSupabase()"
+            aria-label="Pengaturan Supabase"
+            class="inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
+          >
+            <span>🗄️</span>
+            <span>Supabase</span>
+          </button>
+          <!-- Tombol Info & Maps -->
+          <button
+            type="button"
+            onclick="bukaModalInfo()"
+            class="text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
+          >
+            Info &amp; Maps
+          </button>
+          <!-- Tombol Ikon Keranjang dengan Badge -->
+          <button
+            type="button"
+            onclick="bukaModalKeranjang()"
+            aria-label="Buka Keranjang Belanja"
+            class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 transition-colors active:scale-95"
+          >
+            <span class="text-base">🛒</span>
+            <span
+              id="headerCartBadge"
+              class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#EA580C] text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#059669] shadow-sm"
+            >0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Nama & Identitas Toko -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-white text-[#059669] shadow-md flex items-center justify-center text-3xl shrink-0">
+          🏪
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
+            Toko Berkah Limo
+          </h1>
+          <p class="text-xs font-semibold text-[#FDE047] mt-0.5">
+            Pasar Warga Depok &bull; Katalog &amp; CS AI
+          </p>
+        </div>
+      </div>
+
+      <!-- Lokasi & Jam Buka -->
+      <div class="mt-4 pt-3.5 border-t border-white/20 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-[13px] text-emerald-50 font-medium">
+        <span class="inline-flex items-center gap-1.5">
+          <span>📍</span>
+          <span>Kecamatan Limo, Kota Depok</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span>🕒</span>
+          <span>Buka 08.00 – 20.00 WIB</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- 2. Filter Kategori Produk (Sticky) -->
+    <nav class="sticky top-0 z-20 bg-[#FFFDF5]/95 backdrop-blur-sm px-4 py-3 border-b border-amber-100/80">
+      <div class="flex gap-2 overflow-x-auto no-scrollbar" id="kategoriContainer">
+        <!-- Dirender otomatis oleh JS -->
+      </div>
+    </nav>
+
+    <!-- Notifikasi Sinkronisasi Singkat -->
+    <div id="syncBanner" class="hidden mx-4 mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border"></div>
+
+    <!-- 3. Daftar Produk Lokal Depok -->
+    <main class="px-4 py-4 space-y-3.5" id="daftarProduk">
+      <!-- Kartu produk dirender otomatis oleh JS -->
+    </main>
+
+    <!-- Footer Promosi Jasa Pembuatan Katalog -->
+    <footer class="mx-4 mt-6 mb-4 bg-white border-2 border-emerald-200 rounded-2xl p-4 text-center shadow-sm">
+      <p class="text-sm font-bold text-gray-800 leading-snug">
+        Ingin katalog Pasar Warga seperti ini untuk usaha Anda?
+      </p>
+      <p class="text-xs font-semibold text-[#047857] mt-1">
+        Mulai <span class="text-sm font-extrabold">Rp75.000</span> sekali bayar &bull; Tanpa biaya bulanan!
+      </p>
+      <a
+        href="https://wa.me/6283811782111?text=Assalamu'alaikum%20Admin%2C%20saya%20mau%20tanya%20jasa%20pembuatan%20katalog%20Pasar%20Warga%20Depok."
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-3 w-full py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+      >
+        <span>💬</span>
+        <span>Hubungi WA Admin (0838-1178-2111)</span>
+      </a>
+      <p class="text-[11px] text-gray-400 mt-2.5 font-medium">
+        Didukung Ekosistem Pasar Warga Depok &bull; ANTARWARGA
+      </p>
+    </footer>
+  </div>
+
+  <!-- 4. Bar Keranjang Melayang di Bawah -->
+  <div
+    id="floatingCartBar"
+    class="fixed bottom-0 left-0 right-0 z-30 flex justify-center p-3 pointer-events-none"
+  >
+    <div class="w-full max-w-[460px] pointer-events-auto">
+      <button
+        type="button"
+        id="btnLihatKeranjang"
+        onclick="bukaModalKeranjang()"
+        class="w-full bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-2xl px-4 py-3.5 shadow-[0_10px_25px_rgba(234,88,12,0.38)] flex items-center justify-between transition-all active:scale-[0.98]"
+      >
+        <div class="flex items-center gap-3 text-left">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-base" id="barTotalItem">
+            0
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-orange-100 uppercase tracking-wide">Total Belanja</div>
+            <div class="text-base sm:text-lg font-extrabold leading-tight" id="barTotalHarga">Rp0</div>
+          </div>
+        </div>
+        <span class="font-extrabold text-sm sm:text-base bg-white text-[#EA580C] px-3.5 py-2 rounded-xl shadow-sm">
+          Lihat Keranjang &rarr;
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. Tombol Melayang Chat CS AI ("Tanya CS") -->
+  <div class="fixed bottom-24 right-3 sm:right-5 z-30 pointer-events-none flex justify-end w-full max-w-[480px] left-1/2 -translate-x-1/2 px-3">
+    <button
+      type="button"
+      id="btnTanyaCS"
+      onclick="bukaModalCS()"
+      aria-label="Tanya CS Toko Berkah Limo"
+      class="pointer-events-auto inline-flex items-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-xs sm:text-sm px-4 py-3 rounded-full shadow-[0_8px_22px_rgba(5,150,105,0.42)] border-2 border-white transition-all active:scale-95"
+    >
+      <span class="relative flex h-2.5 w-2.5">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FDE047] opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FDE047]"></span>
+      </span>
+      <span>🤖</span>
+      <span>Tanya CS</span>
+    </button>
+  </div>
+
+  <!-- 6. Modal Pengaturan Supabase -->
+  <div
+    id="modalSupabase"
+    class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4"
+    onclick="tutupModalDiLuar(event, 'modalSupabase')"
+  >
+    <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
+      <div class="bg-[#059669] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold leading-tight">🗄️ Pengaturan Supabase</h2>
+          <p class="text-xs text-emerald-100">Sinkronisasi Pasar Warga Depok</p>
+        </div>
+        <button
+          type="button"
+          onclick="tutupModal('modalSupabase')"
+          aria-label="Tutup pengaturan Supabase"
+          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xl font-bold"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- Indikator Status Koneksi -->
+        <div id="supabaseStatusBox" class="p-3 rounded-2xl border-2 border-amber-200 bg-amber-50 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="supabaseStatusDot" class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
+            <span id="supabaseStatusText" class="text-xs sm:text-sm font-extrabold text-amber-900 truncate">Mode Lokal (Data Contoh Depok)</span>
+          </div>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-700 shrink-0" id="supabaseCountText">6 Produk</span>
+        </div>
+
+        <!-- Input Kredensial -->
+        <div class="space-y-3">
+          <div>
+            <label for="inputSupabaseUrl" class="block text-xs font-bold text-gray-700 mb-1">SUPABASE_URL</label>
+            <input
+              type="url"
+              id="inputSupabaseUrl"
+              placeholder="https://xxxxx.supabase.co"
+              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white font-mono"
+            >
+          </div>
+          <div>
+            <label for="inputSupabaseKey" class="block text-xs font-bold text-gray-700 mb-1">SUPABASE_ANON_KEY</label>
+            <textarea
+              id="inputSupabaseKey"
+              rows="3"
+              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              class="w-full px-3.5 py-2.5 text-xs bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white font-mono resize-none"
+            ></textarea>
+          </div>
+          <p class="text-[11px] text-gray-500 leading-relaxed">
+            Kredensial disimpan di <b>localStorage</b> perangkat ini. Saat terhubung, katalog otomatis membaca tabel <code class="bg-gray-100 px-1 rounded">pasar_warga_produk</code> dan menyimpan pesanan ke <code class="bg-gray-100 px-1 rounded">pasar_warga_orders</code>.
+          </p>
+        </div>
+
+        <!-- Tombol Aksi Supabase -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onclick="simpanDanMuatSupabase()"
+            id="btnSimpanSupabase"
+            class="py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shadow-sm transition-all active:scale-95"
+          >
+            Simpan &amp; Muat Data
+          </button>
+          <button
+            type="button"
+            onclick="resetKeDataLokal()"
+            class="py-3 px-4 bg-orange-50 hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-extrabold text-sm rounded-xl transition-all active:scale-95"
+          >
+            Reset ke Data Lokal
+          </button>
+        </div>
+
+        <!-- Skema SQL Siap Salin -->
+        <div class="bg-slate-900 text-slate-100 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">Skema SQL Supabase</span>
+            <button
+              type="button"
+              onclick="salinSQLSupabase()"
+              id="btnSalinSQL"
+              class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg transition-colors active:scale-95"
+            >
+              📋 Salin SQL
+            </button>
+          </div>
+          <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">-- Tabel Produk Pasar Warga Depok
+CREATE TABLE IF NOT EXISTS pasar_warga_produk (
+  id SERIAL PRIMARY KEY,
+  toko_nama VARCHAR(100) NOT NULL,
+  kecamatan VARCHAR(50) NOT NULL,
+  nama_produk VARCHAR(150) NOT NULL,
+  kategori VARCHAR(50) NOT NULL,
+  harga INT NOT NULL,
+  stok INT DEFAULT 10,
+  bahan TEXT,
+  manfaat TEXT,
+  foto_url TEXT,
+  no_wa_toko VARCHAR(20) NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Tabel Pesanan Pasar Warga Depok
+CREATE TABLE IF NOT EXISTS pasar_warga_orders (
+  id SERIAL PRIMARY KEY,
+  kode_order VARCHAR(20) UNIQUE NOT NULL,
+  nama_pembeli VARCHAR(100) NOT NULL,
+  wa_pembeli VARCHAR(20) NOT NULL,
+  kecamatan_antar VARCHAR(50) NOT NULL,
+  alamat_lengkap TEXT,
+  metode_kirim VARCHAR(30) NOT NULL,
+  metode_bayar VARCHAR(30) NOT NULL,
+  detail_item JSONB NOT NULL,
+  subtotal INT NOT NULL,
+  ongkir INT NOT NULL,
+  total_bayar INT NOT NULL,
+  status VARCHAR(20) DEFAULT 'menunggu',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+ALTER TABLE pasar_warga_produk ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pasar_warga_orders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Publik baca produk" ON pasar_warga_produk FOR SELECT USING (true);
+CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (true);</pre>
+        </div>
+
+        <p id="notifSupabaseModal" class="hidden text-xs font-semibold rounded-xl px-3 py-2 border text-center"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Modal / Drawer Chat CS Pintar Gemini AI -->
+  <div
+    id="modalCS"
+    class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4"
+    onclick="tutupModalDiLuar(event, 'modalCS')"
+  >
+    <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl h-[86vh] sm:h-[620px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
+      <!-- Header CS -->
+      <div class="bg-gradient-to-r from-[#059669] to-[#047857] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-full bg-white text-[#059669] flex items-center justify-center text-xl shadow-sm shrink-0">
+            🤖
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-extrabold leading-tight truncate">CS Pintar — Toko Berkah Limo</h2>
+            <p class="text-[11px] text-emerald-100 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#FDE047] inline-block shrink-0"></span>
+              <span id="csStatusLabel" class="truncate">Gemini AI Aktif &bull; Siap Bantu</span>
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="tutupModal('modalCS')"
+          aria-label="Tutup chat CS"
+          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xl font-bold shrink-0"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Area Pesan Chat -->
+      <div id="csChatBody" class="flex-1 overflow-y-auto bg-[#FFFDF5] p-4 space-y-3"></div>
+
+      <!-- Quick Reply Chips (7) -->
+      <div class="bg-white border-t border-gray-100 px-3 pt-2.5 pb-2 shrink-0">
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="csQuickChips"></div>
+      </div>
+
+      <!-- Input Chat & Tombol Teruskan WA -->
+      <div class="bg-white px-3 pb-3 pt-1 border-t border-gray-100 space-y-2 shrink-0">
+        <form onsubmit="event.preventDefault(); kirimPesanCS();" class="flex items-center gap-2">
+          <input
+            type="text"
+            id="csInput"
+            placeholder="Ketik pertanyaan (mis: manfaat Mirami)..."
+            autocomplete="off"
+            class="flex-1 px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white"
+          >
+          <button
+            type="submit"
+            class="px-4 py-2.5 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shadow-sm transition-all active:scale-95 shrink-0"
+          >
+            Kirim
+          </button>
+        </form>
+        <a
+          id="btnTeruskanWACS"
+          href="https://wa.me/6283811782111?text=Assalamu'alaikum%20Admin%20Toko%20Berkah%20Limo%2C%20saya%20mau%20tanya%20produk."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full py-2 px-3 bg-[#FFF7ED] hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <span>💬</span>
+          <span>Teruskan ke WA Admin (0838-1178-2111)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Modal Keranjang & Checkout -->
+  <div
+    id="modalKeranjang"
+    class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4"
+    onclick="tutupModalDiLuar(event, 'modalKeranjang')"
+  >
+    <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
+      <div class="bg-[#059669] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold leading-tight">Keranjang &amp; Checkout</h2>
+          <p class="text-xs text-emerald-100">Toko Berkah Limo &bull; Pasar Warga Depok</p>
+        </div>
+        <button
+          type="button"
+          onclick="tutupModal('modalKeranjang')"
+          aria-label="Tutup keranjang"
+          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xl font-bold"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- Daftar Item -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Daftar Belanja</h3>
+            <button type="button" onclick="kosongkanKeranjang()" class="text-xs font-bold text-red-600 hover:underline">
+              Kosongkan
+            </button>
+          </div>
+          <div id="listItemKeranjang" class="space-y-2 bg-gray-50 p-3 rounded-2xl border border-gray-200/80"></div>
+        </div>
+
+        <!-- Form Pembeli -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Data Pembeli</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              type="text"
+              id="namaPembeli"
+              placeholder="Nama Anda (mis: Bu Siti)"
+              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white"
+            >
+            <input
+              type="tel"
+              id="waPembeli"
+              placeholder="No. WA (mis: 0812xxxx)"
+              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white"
+            >
+          </div>
+          <div>
+            <label for="kecamatanPembeli" class="block text-xs font-bold text-gray-700 mb-1">
+              Kecamatan Tujuan (11 Kecamatan Kota Depok)
+            </label>
+            <select
+              id="kecamatanPembeli"
+              onchange="hitungTotalCheckout()"
+              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white font-medium"
+            >
+              <option value="Limo" data-ongkir="10000" data-range="Rp8.000 – Rp12.000" data-jarak="1–3 km">Limo (1–3 km • ± Rp8.000 – Rp12.000)</option>
+              <option value="Cinere" data-ongkir="15000" data-range="Rp12.000 – Rp18.000" data-jarak="4–6 km">Cinere (4–6 km • ± Rp12.000 – Rp18.000)</option>
+              <option value="Sawangan" data-ongkir="15000" data-range="Rp12.000 – Rp18.000" data-jarak="4–6 km">Sawangan (4–6 km • ± Rp12.000 – Rp18.000)</option>
+              <option value="Pancoran Mas" data-ongkir="20000" data-range="Rp16.000 – Rp24.000" data-jarak="6–9 km">Pancoran Mas (6–9 km • ± Rp16.000 – Rp24.000)</option>
+              <option value="Beji" data-ongkir="20000" data-range="Rp16.000 – Rp24.000" data-jarak="6–9 km">Beji / Margonda (6–9 km • ± Rp16.000 – Rp24.000)</option>
+              <option value="Bojongsari" data-ongkir="20000" data-range="Rp16.000 – Rp24.000" data-jarak="6–9 km">Bojongsari (6–9 km • ± Rp16.000 – Rp24.000)</option>
+              <option value="Cipayung" data-ongkir="22000" data-range="Rp18.000 – Rp26.000" data-jarak="7–10 km">Cipayung (7–10 km • ± Rp18.000 – Rp26.000)</option>
+              <option value="Cilodong" data-ongkir="25000" data-range="Rp20.000 – Rp30.000" data-jarak="8–11 km">Cilodong (8–11 km • ± Rp20.000 – Rp30.000)</option>
+              <option value="Sukmajaya" data-ongkir="25000" data-range="Rp20.000 – Rp30.000" data-jarak="8–11 km">Sukmajaya (8–11 km • ± Rp20.000 – Rp30.000)</option>
+              <option value="Cimanggis" data-ongkir="31000" data-range="Rp25.000 – Rp38.000" data-jarak="10+ km">Cimanggis (10+ km • ± Rp25.000 – Rp38.000)</option>
+              <option value="Tapos" data-ongkir="31000" data-range="Rp25.000 – Rp38.000" data-jarak="10+ km">Tapos (10+ km • ± Rp25.000 – Rp38.000)</option>
+            </select>
+          </div>
+          <textarea
+            id="alamatPembeli"
+            rows="2"
+            placeholder="Alamat lengkap / patokan (mis: Jl. Meruyung Raya No. 12, depan masjid)"
+            class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#059669] focus:bg-white resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Opsi Pengiriman -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Pilih Pengiriman</h3>
+          <label class="flex items-center gap-3 p-3 rounded-xl border-2 border-[#059669] bg-emerald-50/70 cursor-pointer" id="labelAntarWarga">
+            <input type="radio" name="pengiriman" value="antarwarga" checked onchange="hitungTotalCheckout()" class="w-4 h-4 accent-[#059669]">
+            <div class="flex-1">
+              <div class="text-sm font-extrabold text-gray-900">🛵 Ojek Online (GoSend / Grab / Maxim / Shopee)</div>
+              <div class="text-xs text-gray-600">Estimasi berdasarkan jarak, tarif pasti dikonfirmasi admin di WA</div>
+            </div>
+            <span class="text-[11px] font-extrabold text-[#047857] text-right shrink-0" id="badgeOngkir">± Rp8.000 – Rp12.000</span>
+          </label>
+          <label class="flex items-center gap-3 p-3 rounded-xl border-2 border-gray-200 bg-white cursor-pointer" id="labelAmbilToko">
+            <input type="radio" name="pengiriman" value="ambil" onchange="hitungTotalCheckout()" class="w-4 h-4 accent-[#059669]">
+            <div class="flex-1">
+              <div class="text-sm font-extrabold text-gray-900">🏪 Ambil di Toko</div>
+              <div class="text-xs text-gray-600">Kecamatan Limo, Kota Depok</div>
+            </div>
+            <span class="text-xs font-extrabold text-gray-600">Rp0</span>
+          </label>
+        </div>
+
+        <!-- Opsi Pembayaran -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Metode Pembayaran</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 bg-gray-50 cursor-pointer text-xs sm:text-sm font-bold text-gray-700 has-[:checked]:border-[#EA580C] has-[:checked]:bg-[#FFF7ED] has-[:checked]:text-[#EA580C]">
+              <input type="radio" name="pembayaran" value="COD (Bayar di Tempat)" checked class="accent-[#EA580C]">
+              <span>💵 COD</span>
+            </label>
+            <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 bg-gray-50 cursor-pointer text-xs sm:text-sm font-bold text-gray-700 has-[:checked]:border-[#EA580C] has-[:checked]:bg-[#FFF7ED] has-[:checked]:text-[#EA580C]">
+              <input type="radio" name="pembayaran" value="Transfer Bank / QRIS" class="accent-[#EA580C]">
+              <span>🏦 Transfer</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Ringkasan Harga -->
+        <div class="bg-[#ECFDF5] border-2 border-[#A7F3D0] rounded-2xl p-3.5 space-y-1.5 text-sm">
+          <div class="flex justify-between text-gray-700">
+            <span>Subtotal Produk</span>
+            <span class="font-bold" id="checkoutSubtotal">Rp0</span>
+          </div>
+          <div class="flex justify-between text-gray-700">
+            <span>Estimasi Ongkir Ojol</span>
+            <span class="font-bold" id="checkoutOngkir">Rp0</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold text-[#047857] pt-2 border-t border-emerald-200">
+            <span>Total Bayar</span>
+            <span id="checkoutTotal">Rp0</span>
+          </div>
+        </div>
+
+        <p id="notifCheckout" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-center"></p>
+      </div>
+
+      <!-- Tombol Aksi Checkout -->
+      <div class="p-4 bg-white border-t border-gray-100 space-y-2 shrink-0">
+        <button
+          type="button"
+          id="btnProsesCheckout"
+          onclick="prosesCheckoutKeWA()"
+          class="w-full py-3.5 px-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-md transition-all active:scale-[0.98]"
+        >
+          Pesan via WhatsApp
+        </button>
+        <a
+          id="btnPanggilAntarWarga"
+          href="index.html?layanan=kurir&toko=Toko+Berkah+Limo&jemput=Limo&nominal=0"
+          class="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-[#047857] border border-emerald-200 font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition-colors text-center"
+        >
+          <span>🛵</span>
+          <span>Panggil Kurir ANTARWARGA (Kirim Sekarang)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Modal Pratinjau Pesan WhatsApp -->
+  <div
+    id="modalPratinjauWA"
+    class="fixed inset-0 bg-black/60 backdrop-blur-[2px] hidden items-center justify-center z-[60] p-4"
+    onclick="tutupModalDiLuar(event, 'modalPratinjauWA')"
+  >
+    <div class="w-full max-w-[420px] bg-white rounded-2xl shadow-2xl overflow-hidden sheet-animate">
+      <div class="bg-[#075E54] text-white px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-sm sm:text-base">Pratinjau Pesan WhatsApp</h2>
+          <p class="text-[11px] text-emerald-100" id="subtitleOrderWA">Admin Toko Berkah Limo (0838-1178-2111)</p>
+        </div>
+        <button type="button" onclick="tutupModal('modalPratinjauWA')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg font-bold">
+          &times;
+        </button>
+      </div>
+      <div class="bg-[#ECE5DD] p-4 max-h-[55vh] overflow-y-auto">
+        <div id="teksPratinjauWA" class="bg-[#DCF8C6] text-gray-800 rounded-xl rounded-tr-none p-3.5 shadow-sm text-xs sm:text-sm whitespace-pre-wrap leading-relaxed font-medium break-words"></div>
+      </div>
+      <div class="p-4 bg-white border-t border-gray-100 space-y-2">
+        <a
+          id="linkKirimWA"
+          href="https://wa.me/6283811782111"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-extrabold text-sm sm:text-base rounded-xl text-center block shadow-md transition-all active:scale-[0.98]"
+        >
+          Lanjut Kirim ke WhatsApp
+        </a>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="salinTeksWA()" id="btnSalinWA" class="py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs sm:text-sm rounded-xl">
+            Salin Pesan
+          </button>
+          <button type="button" onclick="tutupModal('modalPratinjauWA')" class="py-2.5 px-3 bg-orange-50 hover:bg-orange-100 text-[#EA580C] font-bold text-xs sm:text-sm rounded-xl">
+            Ubah Pesanan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. Modal Info Toko & Maps -->
+  <div
+    id="modalInfo"
+    class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-center justify-center z-50 p-4"
+    onclick="tutupModalDiLuar(event, 'modalInfo')"
+  >
+    <div class="w-full max-w-[400px] bg-white rounded-3xl shadow-2xl overflow-hidden sheet-animate">
+      <div class="bg-[#059669] text-white px-5 py-4 flex items-center justify-between">
+        <h2 class="text-base font-extrabold">Info Toko &amp; Lokasi</h2>
+        <button type="button" onclick="tutupModal('modalInfo')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-lg font-bold">
+          &times;
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-sm text-gray-700">
+        <div>
+          <div class="text-xs font-bold text-gray-400 uppercase">Nama Usaha</div>
+          <div class="font-extrabold text-gray-900">Toko Berkah Limo (Pasar Warga Depok)</div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-gray-400 uppercase">Alamat</div>
+          <div class="font-medium">Kecamatan Limo, Kota Depok, Jawa Barat</div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-gray-400 uppercase">Jam Operasional</div>
+          <div class="font-medium">Setiap Hari, 08.00 – 20.00 WIB</div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-gray-400 uppercase">Kontak WhatsApp</div>
+          <div class="font-bold text-[#047857]">0838-1178-2111</div>
+        </div>
+        <a
+          href="https://maps.google.com/?q=-6.3658,106.7836"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-2 w-full py-3 px-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-extrabold rounded-xl flex items-center justify-center gap-2 transition-colors"
+        >
+          <span>📍</span>
+          <span>Buka di Google Maps</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI GLOBAL & STORAGE KEYS
+    // =========================================================================
+    const NOMOR_WA_ADMIN = "6283811782111";
+    const SB_URL_KEY = "pwd_supabase_url_v1";
+    const SB_ANON_KEY = "pwd_supabase_anon_key_v1";
+    const LOCAL_ORDERS_KEY = "pwd_local_orders_v1";
+
+    // Filter kategori sesuai ekosistem Pasar Warga Depok
+    const daftarKategori = ["Semua", "Kebersihan", "Kuliner", "Minuman", "Herbal"];
+    let kategoriAktif = "Semua";
+
+    // 6 Produk Lokal Depok (Fallback otomatis jika Supabase belum terhubung)
+    const defaultProdukLokal = [
+      {
+        id: 1,
+        nama: "SAPIRCling Lerak Nanas",
+        kategori: "Kebersihan",
+        harga: 15000,
+        stok: 25,
+        toko: "SAPIRCling Limo",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Sabun cuci piring alami beraroma nanas segar.",
+        bahan: "ekstrak buah lerak alami, aroma nanas segar, surfaktan nabati lembut",
+        manfaat: "ampuh angkat lemak membandel, lembut & aman di tangan sensitif, ramah lingkungan",
+        ikon: "🧴",
+        warnaBg: "bg-emerald-50 border-emerald-200"
+      },
+      {
+        id: 2,
+        nama: "Galantin Solo Kembang Turi",
+        kategori: "Kuliner",
+        harga: 25000,
+        stok: 15,
+        toko: "Warung Kembang Turi",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Galantin daging lembut khas Solo lengkap dengan saus segar & sayuran.",
+        bahan: "daging ayam/sapi pilihan, bumbu rempah khas Solo, saus tomat gurih, sayuran segar",
+        manfaat: "lauk praktis siap santap untuk keluarga, kaya protein tanpa MSG berlebih",
+        ikon: "🍽️",
+        warnaBg: "bg-orange-50 border-orange-200"
+      },
+      {
+        id: 3,
+        nama: "Minuman Herbal Mirami",
+        kategori: "Herbal",
+        harga: 18000,
+        stok: 20,
+        toko: "Mirami Herbal Depok",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Racikan herbal rempah Nusantara asli tanpa bahan pengawet.",
+        bahan: "jahe merah, kunyit, temulawak, sereh, gula aren asli",
+        manfaat: "menghangatkan badan, bantu daya tahan tubuh & redakan pegal",
+        ikon: "🍵",
+        warnaBg: "bg-amber-50 border-amber-200"
+      },
+      {
+        id: 4,
+        nama: "Sambal Bu Marni",
+        kategori: "Kuliner",
+        harga: 20000,
+        stok: 18,
+        toko: "Dapur Bu Marni",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Sambal rumahan pedas gurih siap santap tanpa pengawet.",
+        bahan: "cabai rawit merah segar, bawang merah, bawang putih, minyak nabati",
+        manfaat: "praktis jadi lauk pendamping nasi hangat, rasa rumahan pedas mantap",
+        ikon: "🌶️",
+        warnaBg: "bg-red-50 border-red-200"
+      },
+      {
+        id: 5,
+        nama: "Lemon Cuy",
+        kategori: "Minuman",
+        harga: 10000,
+        stok: 30,
+        toko: "Toko Berkah Limo",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Perasan lemon murni segar siap minum dingin atau hangat.",
+        bahan: "perasan lemon segar pilihan, air mineral, gula murni",
+        manfaat: "segarkan tenggorokan, kaya vitamin C, cocok diminum dingin",
+        ikon: "🍋",
+        warnaBg: "bg-yellow-50 border-yellow-200"
+      },
+      {
+        id: 6,
+        nama: "Bubur Sumsum Homemade",
+        kategori: "Kuliner",
+        harga: 12000,
+        stok: 12,
+        toko: "Dapur Berkah Limo",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Bubur sumsum lembut gurih dengan kinca gula merah wangi.",
+        bahan: "tepung beras murni, santan kelapa segar, daun pandan, kinca gula merah asli",
+        manfaat: "tekstur lembut gurih manis pas, cocok untuk sarapan atau takjil",
+        ikon: "🥣",
+        warnaBg: "bg-orange-50 border-orange-200"
+      }
+    ];
+
+    // State aktif aplikasi
+    let produkList = [...defaultProdukLokal];
+    let sbClient = null;
+    let isSupabaseConnected = false;
+    let keranjang = {};
+    let teksPesanWATerakhir = "";
+    let csSudahDisapa = false;
+
+    const daftarChipCS = [
+      "Daftar harga",
+      "Info SAPIRCling",
+      "Manfaat Mirami",
+      "Ada yg pedas?",
+      "Ongkir Depok?",
+      "Bisa COD?",
+      "Cara pesan"
+    ];
+
+    function formatRupiah(angka) {
+      return "Rp" + Number(angka || 0).toLocaleString("id-ID");
+    }
+
+    function pilihIkonKategori(kategori) {
+      const k = (kategori || "").toLowerCase();
+      if (k.includes("bersih") || k.includes("sabun") || k.includes("rumah")) return { ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" };
+      if (k.includes("herbal") || k.includes("jamu")) return { ikon: "🍵", warnaBg: "bg-amber-50 border-amber-200" };
+      if (k.includes("minum") || k.includes("lemon")) return { ikon: "🍋", warnaBg: "bg-yellow-50 border-yellow-200" };
+      return { ikon: "🍽️", warnaBg: "bg-orange-50 border-orange-200" };
+    }
+
+    function tampilkanSyncBanner(pesan, tipe = "info") {
+      const el = document.getElementById("syncBanner");
+      if (!el) return;
+      el.textContent = pesan;
+      if (tipe === "success") {
+        el.className = "mx-4 mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-emerald-50 border-emerald-200 text-[#047857]";
+      } else if (tipe === "warn") {
+        el.className = "mx-4 mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-800";
+      } else {
+        el.className = "hidden";
+      }
+      if (tipe !== "hide") {
+        setTimeout(() => el.classList.add("hidden"), 4500);
+      }
+    }
+
+    function updateIndikatorStatusSupabase(terhubung, keterangan) {
+      isSupabaseConnected = terhubung;
+      const badge = document.getElementById("headerDbBadge");
+      const badgeText = document.getElementById("headerDbBadgeText");
+      const box = document.getElementById("supabaseStatusBox");
+      const dot = document.getElementById("supabaseStatusDot");
+      const text = document.getElementById("supabaseStatusText");
+      const count = document.getElementById("supabaseCountText");
+
+      if (count) count.textContent = `${produkList.length} Produk`;
+
+      if (terhubung) {
+        badge.className = "inline-flex items-center gap-1.5 bg-[#FDE047] text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm truncate";
+        badgeText.textContent = "Terhubung Supabase";
+        if (box) box.className = "p-3 rounded-2xl border-2 border-emerald-200 bg-emerald-50 flex items-center justify-between gap-2";
+        if (dot) dot.className = "w-3 h-3 rounded-full bg-[#059669] shrink-0";
+        if (text) {
+          text.textContent = keterangan || "Terhubung ke Supabase Live";
+          text.className = "text-xs sm:text-sm font-extrabold text-[#047857] truncate";
+        }
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 bg-white/90 text-gray-800 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm truncate";
+        badgeText.textContent = "Mode Lokal";
+        if (box) box.className = "p-3 rounded-2xl border-2 border-amber-200 bg-amber-50 flex items-center justify-between gap-2";
+        if (dot) dot.className = "w-3 h-3 rounded-full bg-amber-500 shrink-0";
+        if (text) {
+          text.textContent = keterangan || "Mode Lokal (Data Contoh Depok)";
+          text.className = "text-xs sm:text-sm font-extrabold text-amber-900 truncate";
+        }
+      }
+    }
+
+    // =========================================================================
+    // KONEKSI SUPABASE (PRODUK & ORDERS)
+    // =========================================================================
+    function bukaModalSupabase() {
+      document.getElementById("inputSupabaseUrl").value = localStorage.getItem(SB_URL_KEY) || "";
+      document.getElementById("inputSupabaseKey").value = localStorage.getItem(SB_ANON_KEY) || "";
+      document.getElementById("notifSupabaseModal").classList.add("hidden");
+      const modal = document.getElementById("modalSupabase");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    async function simpanDanMuatSupabase() {
+      const url = document.getElementById("inputSupabaseUrl").value.trim().replace(/\/+$/, "");
+      const key = document.getElementById("inputSupabaseKey").value.trim();
+      const notif = document.getElementById("notifSupabaseModal");
+      const btn = document.getElementById("btnSimpanSupabase");
+
+      if (!url || !key) {
+        notif.textContent = "Harap isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.";
+        notif.className = "text-xs font-semibold rounded-xl px-3 py-2 border text-center bg-amber-50 border-amber-200 text-amber-800";
+        return;
+      }
+
+      localStorage.setItem(SB_URL_KEY, url);
+      localStorage.setItem(SB_ANON_KEY, key);
+
+      btn.disabled = true;
+      btn.textContent = "Menghubungkan...";
+      const sukses = await muatProdukDariSupabase(url, key, true);
+      btn.disabled = false;
+      btn.textContent = "Simpan & Muat Data";
+
+      if (sukses) {
+        notif.textContent = `✓ Berhasil terhubung! ${produkList.length} produk dimuat dari Supabase.`;
+        notif.className = "text-xs font-semibold rounded-xl px-3 py-2 border text-center bg-emerald-50 border-emerald-200 text-[#047857]";
+      } else {
+        notif.textContent = "Tidak bisa memuat tabel pasar_warga_produk. Menampilkan data lokal sebagai fallback.";
+        notif.className = "text-xs font-semibold rounded-xl px-3 py-2 border text-center bg-amber-50 border-amber-200 text-amber-800";
+      }
+    }
+
+    function resetKeDataLokal() {
+      localStorage.removeItem(SB_URL_KEY);
+      localStorage.removeItem(SB_ANON_KEY);
+      sbClient = null;
+      produkList = [...defaultProdukLokal];
+      document.getElementById("inputSupabaseUrl").value = "";
+      document.getElementById("inputSupabaseKey").value = "";
+      updateIndikatorStatusSupabase(false, "Mode Lokal (Data Contoh Depok)");
+      renderKategori();
+      renderProduk();
+      const notif = document.getElementById("notifSupabaseModal");
+      notif.textContent = "✓ Kembali ke Mode Lokal (6 produk contoh Depok).";
+      notif.className = "text-xs font-semibold rounded-xl px-3 py-2 border text-center bg-emerald-50 border-emerald-200 text-[#047857]";
+    }
+
+    async function muatProdukDariSupabase(url, key, showBanner = false) {
+      if (!window.supabase || !url || !key) {
+        updateIndikatorStatusSupabase(false, "Mode Lokal (Data Contoh Depok)");
+        return false;
+      }
+
+      try {
+        sbClient = window.supabase.createClient(url, key);
+        const { data, error } = await sbClient
+          .from("pasar_warga_produk")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          produkList = [...defaultProdukLokal];
+          updateIndikatorStatusSupabase(true, "Terhubung Supabase (Tabel kosong → Lokal)");
+          renderProduk();
+          if (showBanner) tampilkanSyncBanner("Supabase terhubung, namun tabel produk masih kosong. Menampilkan data contoh.", "warn");
+          return true;
+        }
+
+        produkList = data.map((item) => {
+          const style = pilihIkonKategori(item.kategori);
+          return {
+            id: item.id,
+            nama: item.nama_produk,
+            kategori: item.kategori || "Kuliner",
+            harga: Number(item.harga) || 0,
+            stok: typeof item.stok === "number" ? item.stok : 10,
+            toko: item.toko_nama || "Toko Berkah Limo",
+            kecamatan: item.kecamatan || "Limo",
+            wa: item.no_wa_toko || NOMOR_WA_ADMIN,
+            deskripsi: item.manfaat || item.bahan || "Produk UMKM lokal Kota Depok.",
+            bahan: item.bahan || "-",
+            manfaat: item.manfaat || "-",
+            foto_url: item.foto_url || "",
+            ikon: style.ikon,
+            warnaBg: style.warnaBg
+          };
+        });
+
+        updateIndikatorStatusSupabase(true, "Terhubung Supabase Live");
+        renderKategori();
+        renderProduk();
+        if (showBanner) tampilkanSyncBanner(`✓ ${produkList.length} produk berhasil disinkronkan dari Supabase.`, "success");
+        return true;
+      } catch (err) {
+        console.warn("Supabase fallback ke lokal:", err);
+        produkList = [...defaultProdukLokal];
+        updateIndikatorStatusSupabase(false, "Mode Lokal (Fallback Supabase)");
+        renderProduk();
+        if (showBanner) tampilkanSyncBanner("Gagal konek Supabase — memakai data lokal sementara.", "warn");
+        return false;
+      }
+    }
+
+    function salinSQLSupabase() {
+      const sqlText = document.getElementById("sqlSchemaPreview").textContent;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = sqlText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        const btn = document.getElementById("btnSalinSQL");
+        btn.textContent = "✓ Tersalin!";
+        setTimeout(() => { btn.textContent = "📋 Salin SQL"; }, 1800);
+      } catch (err) {
+        console.error("Gagal menyalin SQL:", err);
+      }
+    }
+
+    async function simpanOrderKeDatabase(orderData) {
+      const kodeOrder = "PWD-" + Math.floor(1000 + Math.random() * 9000);
+      let tersimpanDiSupabase = false;
+
+      if (sbClient && isSupabaseConnected) {
+        try {
+          const { error } = await sbClient
+            .from("pasar_warga_orders")
+            .insert([{
+              kode_order: kodeOrder,
+              nama_pembeli: orderData.nama,
+              wa_pembeli: orderData.wa,
+              kecamatan_antar: orderData.kecamatan,
+              alamat_lengkap: orderData.alamat,
+              metode_kirim: orderData.metodeKirim,
+              metode_bayar: orderData.metodeBayar,
+              detail_item: orderData.items,
+              subtotal: orderData.subtotal,
+              ongkir: orderData.ongkir,
+              total_bayar: orderData.total
+            }]);
+          if (!error) tersimpanDiSupabase = true;
+          else console.warn("Gagal insert Supabase:", error.message);
+        } catch (err) {
+          console.warn("Offline insert fallback:", err);
+        }
+      }
+
+      // Fallback / arsip lokal di localStorage
+      try {
+        const history = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
+        history.unshift({ kode_order: kodeOrder, ...orderData, created_at: new Date().toISOString() });
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(history.slice(0, 20)));
+      } catch (err) {
+        console.warn("Gagal menyimpan riwayat lokal:", err);
+      }
+
+      return { kodeOrder, tersimpanDiSupabase };
+    }
+
+    // =========================================================================
+    // KATEGORI, PRODUK & KERANJANG
+    // =========================================================================
+    function renderKategori() {
+      const container = document.getElementById("kategoriContainer");
+      container.innerHTML = daftarKategori.map((kat) => {
+        const aktif = kat === kategoriAktif;
+        const cls = aktif
+          ? "bg-[#059669] text-white border-[#059669] shadow-sm"
+          : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300";
+        return `
+          <button
+            type="button"
+            onclick="pilihKategori('${kat}')"
+            class="shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold border-2 transition-all active:scale-95 ${cls}"
+          >${kat}</button>
+        `;
+      }).join("");
+    }
+
+    function pilihKategori(kat) {
+      kategoriAktif = kat;
+      renderKategori();
+      renderProduk();
+    }
+
+    function renderProduk() {
+      const container = document.getElementById("daftarProduk");
+      const filtered = kategoriAktif === "Semua"
+        ? produkList
+        : produkList.filter((p) => (p.kategori || "").toLowerCase() === kategoriAktif.toLowerCase());
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-gray-200 p-6 text-center text-sm text-gray-500 font-medium">
+            Belum ada produk di kategori <b>${kategoriAktif}</b>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map((p) => {
+        const qty = keranjang[p.id] || 0;
+        const tombolAksi = qty === 0
+          ? `<button type="button" onclick="ubahQty(${p.id}, 1)" class="px-4 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-sm transition-all active:scale-95">+ Tambah</button>`
+          : `<div class="inline-flex items-center gap-2 bg-orange-50 border-2 border-[#EA580C] rounded-xl p-1">
+              <button type="button" onclick="ubahQty(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold text-base shadow-sm flex items-center justify-center active:scale-90">−</button>
+              <span class="min-w-[18px] text-center font-extrabold text-sm text-gray-900">${qty}</span>
+              <button type="button" onclick="ubahQty(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold text-base shadow-sm flex items-center justify-center active:scale-90">+</button>
+            </div>`;
+
+        const mediaHTML = p.foto_url
+          ? `<img src="${p.foto_url}" alt="${p.nama}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-20 h-20 rounded-2xl object-cover border shrink-0">
+             <div class="hidden w-20 h-20 rounded-2xl border items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`
+          : `<div class="w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`;
+
+        return `
+          <article class="bg-white rounded-2xl p-3.5 border border-gray-200/80 shadow-[0_3px_12px_rgba(0,0,0,0.03)] flex gap-3.5 items-start">
+            ${mediaHTML}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wide text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-md">
+                  ${p.kategori}
+                </span>
+                <span class="text-[10px] font-bold text-gray-500">
+                  Stok: <span class="text-gray-800">${p.stok}</span>
+                </span>
+              </div>
+              <h2 class="text-sm sm:text-[15px] font-extrabold text-gray-900 leading-snug mt-1">
+                ${p.nama}
+              </h2>
+              <div class="mt-1.5 bg-emerald-50/60 border border-emerald-100 rounded-lg px-2 py-1 text-[10px] leading-snug text-gray-600 space-y-0.5">
+                <div><span class="font-bold text-[#047857]">Bahan:</span> ${p.bahan}</div>
+                <div><span class="font-bold text-[#EA580C]">Manfaat:</span> ${p.manfaat}</div>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between gap-2">
+                <span class="text-base font-extrabold text-[#047857]">${formatRupiah(p.harga)}</span>
+                ${tombolAksi}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function ubahQty(idProduk, delta) {
+      const baru = (keranjang[idProduk] || 0) + delta;
+      if (baru <= 0) delete keranjang[idProduk];
+      else keranjang[idProduk] = baru;
+
+      renderProduk();
+      updateBarKeranjang();
+      renderIsiKeranjang();
+      hitungTotalCheckout();
+    }
+
+    function kosongkanKeranjang() {
+      keranjang = {};
+      renderProduk();
+      updateBarKeranjang();
+      renderIsiKeranjang();
+      hitungTotalCheckout();
+    }
+
+    function getRingkasanBelanja() {
+      let totalItem = 0;
+      let subtotal = 0;
+      const items = [];
+      Object.keys(keranjang).forEach((idStr) => {
+        const id = Number(idStr);
+        const produk = produkList.find((p) => Number(p.id) === id);
+        if (produk) {
+          const qty = keranjang[idStr];
+          totalItem += qty;
+          subtotal += produk.harga * qty;
+          items.push({ ...produk, qty, total: produk.harga * qty });
+        }
+      });
+      return { totalItem, subtotal, items };
+    }
+
+    function updateBarKeranjang() {
+      const { totalItem, subtotal } = getRingkasanBelanja();
+      document.getElementById("barTotalItem").textContent = String(totalItem);
+      document.getElementById("barTotalHarga").textContent = formatRupiah(subtotal);
+      const badge = document.getElementById("headerCartBadge");
+      if (badge) badge.textContent = String(totalItem);
+    }
+
+    function bukaModalKeranjang() {
+      renderIsiKeranjang();
+      hitungTotalCheckout();
+      document.getElementById("notifCheckout").classList.add("hidden");
+      const modal = document.getElementById("modalKeranjang");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function renderIsiKeranjang() {
+      const container = document.getElementById("listItemKeranjang");
+      const { items } = getRingkasanBelanja();
+      if (items.length === 0) {
+        container.innerHTML = `<p class="text-xs sm:text-sm text-gray-500 text-center py-4 font-medium">Keranjang masih kosong. Yuk pilih produk dulu!</p>`;
+        return;
+      }
+      container.innerHTML = items.map((item) => `
+        <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-gray-200/80">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-bold text-gray-900 truncate">${item.nama}</div>
+            <div class="text-xs font-semibold text-[#047857]">${formatRupiah(item.harga)} &times; ${item.qty} = ${formatRupiah(item.total)}</div>
+          </div>
+          <div class="inline-flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="ubahQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-extrabold">−</button>
+            <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+            <button type="button" onclick="ubahQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function hitungTotalCheckout() {
+      const { subtotal } = getRingkasanBelanja();
+      const selectKec = document.getElementById("kecamatanPembeli");
+      const selectedOpt = selectKec.options[selectKec.selectedIndex];
+      const ongkirKec = parseInt(selectedOpt.dataset.ongkir, 10) || 10000;
+      const rangeOngkir = selectedOpt.dataset.range || formatRupiah(ongkirKec);
+      const modeKirim = document.querySelector('input[name="pengiriman"]:checked').value;
+      const ongkir = (modeKirim === "antarwarga" && subtotal > 0) ? ongkirKec : 0;
+      const total = subtotal + ongkir;
+
+      const lblAW = document.getElementById("labelAntarWarga");
+      const lblAT = document.getElementById("labelAmbilToko");
+      if (modeKirim === "antarwarga") {
+        lblAW.className = "flex items-center gap-3 p-3 rounded-xl border-2 border-[#059669] bg-emerald-50/70 cursor-pointer";
+        lblAT.className = "flex items-center gap-3 p-3 rounded-xl border-2 border-gray-200 bg-white cursor-pointer";
+      } else {
+        lblAT.className = "flex items-center gap-3 p-3 rounded-xl border-2 border-[#059669] bg-emerald-50/70 cursor-pointer";
+        lblAW.className = "flex items-center gap-3 p-3 rounded-xl border-2 border-gray-200 bg-white cursor-pointer";
+      }
+
+      document.getElementById("badgeOngkir").textContent = "± " + rangeOngkir;
+      document.getElementById("checkoutSubtotal").textContent = formatRupiah(subtotal);
+      document.getElementById("checkoutOngkir").textContent = (modeKirim === "antarwarga" && subtotal > 0) ? ("± " + rangeOngkir) : "Rp0";
+      document.getElementById("checkoutTotal").textContent = (modeKirim === "antarwarga" && subtotal > 0) ? ("± " + formatRupiah(total) + " (cek app)") : formatRupiah(total);
+
+      const urlAntarWarga = `index.html?layanan=kurir&toko=Toko+Berkah+Limo&jemput=Limo&nominal=${subtotal}`;
+      document.getElementById("btnPanggilAntarWarga").href = urlAntarWarga;
+    }
+
+    async function prosesCheckoutKeWA() {
+      const { items, subtotal } = getRingkasanBelanja();
+      const notif = document.getElementById("notifCheckout");
+      if (items.length === 0) {
+        notif.textContent = "Keranjang masih kosong. Silakan tambahkan minimal 1 produk terlebih dahulu.";
+        notif.classList.remove("hidden");
+        return;
+      }
+      notif.classList.add("hidden");
+
+      const nama = document.getElementById("namaPembeli").value.trim() || "Warga Depok";
+      const wa = document.getElementById("waPembeli").value.trim() || "-";
+      const selectKec = document.getElementById("kecamatanPembeli");
+      const kecNama = selectKec.value;
+      const selectedOpt = selectKec.options[selectKec.selectedIndex];
+      const ongkirKec = parseInt(selectedOpt.dataset.ongkir, 10) || 10000;
+      const rangeOngkir = selectedOpt.dataset.range || formatRupiah(ongkirKec);
+      const jarakInfo = selectedOpt.dataset.jarak || "";
+      const alamat = document.getElementById("alamatPembeli").value.trim() || "-";
+      const modeKirim = document.querySelector('input[name="pengiriman"]:checked').value;
+      const kirimLabel = modeKirim === "antarwarga" ? "Ojek Online (GoSend / Grab / Maxim / Shopee)" : "Ambil di Toko";
+      const ongkir = modeKirim === "antarwarga" ? ongkirKec : 0;
+      const ongkirTeks = modeKirim === "antarwarga" ? `± ${rangeOngkir} (${jarakInfo}, cek tarif pasti di aplikasi)` : "Rp0";
+      const total = subtotal + ongkir;
+      const bayar = document.querySelector('input[name="pembayaran"]:checked').value;
+
+      const btn = document.getElementById("btnProsesCheckout");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan Pesanan...";
+
+      const { kodeOrder, tersimpanDiSupabase } = await simpanOrderKeDatabase({
+        nama,
+        wa,
+        kecamatan: kecNama,
+        alamat,
+        metodeKirim: modeKirim === "antarwarga" ? "Ojek Online (GoSend/Grab/Maxim/Shopee)" : "Ambil di Toko",
+        metodeBayar: bayar,
+        items: items.map((i) => ({ id: i.id, nama: i.nama, qty: i.qty, harga: i.harga })),
+        subtotal,
+        ongkir,
+        total
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Pesan via WhatsApp";
+
+      const daftarBarisProduk = items
+        .map((item) => `• ${item.nama} (${item.qty}x) = ${formatRupiah(item.total)}`)
+        .join("\n");
+
+      teksPesanWATerakhir =
+        `*PESANAN BARU — ${kodeOrder}*\n` +
+        `Toko Berkah Limo (Pasar Warga Depok)\n\n` +
+        `*Daftar Belanja:*\n${daftarBarisProduk}\n\n` +
+        `Subtotal: ${formatRupiah(subtotal)}\n` +
+        `Estimasi Ongkir: ${ongkirTeks}\n` +
+        `*Total Bayar: ${formatRupiah(total)}*\n\n` +
+        `*Data Pembeli:*\n` +
+        `Nama: ${nama}\n` +
+        `No. WA: ${wa}\n` +
+        `Kecamatan: ${kecNama}\n` +
+        `Alamat/Patokan: ${alamat}\n\n` +
+        `Pengiriman: ${kirimLabel}\n` +
+        `Pembayaran: ${bayar}\n\n` +
+        `_Terima kasih sudah berbelanja di Pasar Warga Depok!_`;
+
+      document.getElementById("subtitleOrderWA").textContent = tersimpanDiSupabase
+        ? `Order ${kodeOrder} tersimpan di Supabase`
+        : `Order ${kodeOrder} tersimpan lokal`;
+      document.getElementById("teksPratinjauWA").textContent = teksPesanWATerakhir;
+      document.getElementById("linkKirimWA").href =
+        `https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
+      document.getElementById("btnSalinWA").textContent = "Salin Pesan";
+
+      const modal = document.getElementById("modalPratinjauWA");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function salinTeksWA() {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = teksPesanWATerakhir;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        document.getElementById("btnSalinWA").textContent = "✓ Tersalin!";
+        setTimeout(() => { document.getElementById("btnSalinWA").textContent = "Salin Pesan"; }, 1800);
+      } catch (err) {
+        console.error("Gagal menyalin pesan:", err);
+      }
+    }
+
+    function bukaModalInfo() {
+      const modal = document.getElementById("modalInfo");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function tutupModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function tutupModalDiLuar(event, id) {
+      if (event.target.id === id) tutupModal(id);
+    }
+
+    // =========================================================================
+    // WIDGET CHAT CS PINTAR (GEMINI AI + FALLBACK LOKAL)
+    // =========================================================================
+    function bukaModalCS() {
+      const modal = document.getElementById("modalCS");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      if (!csSudahDisapa) {
+        renderQuickChipsCS();
+        tambahBalonBot(
+          "Assalamu'alaikum! 👋 Saya <b>CS Pintar Toko Berkah Limo</b> (<b>Gemini AI</b>).<br>" +
+          "Saya membaca data produk terbaru (baik dari <b>Supabase</b> maupun lokal). Tanya saja soal harga, stok, bahan &amp; manfaat, ongkir Depok, atau cara pesan!"
+        );
+        csSudahDisapa = true;
+      }
+
+      setTimeout(() => {
+        const input = document.getElementById("csInput");
+        if (input) input.focus();
+      }, 180);
+    }
+
+    function renderQuickChipsCS() {
+      const container = document.getElementById("csQuickChips");
+      container.innerHTML = daftarChipCS.map((label) => `
+        <button
+          type="button"
+          onclick="kirimChipCS('${label}')"
+          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-[#047857] border border-emerald-200 transition-colors active:scale-95"
+        >${label}</button>
+      `).join("");
+    }
+
+    function kirimChipCS(teks) {
+      document.getElementById("csInput").value = teks;
+      kirimPesanCS();
+    }
+
+    function scrollCSKeBawah() {
+      const body = document.getElementById("csChatBody");
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function escapeHTML(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function tambahBalonUser(teks) {
+      const body = document.getElementById("csChatBody");
+      const div = document.createElement("div");
+      div.className = "flex justify-end";
+      div.innerHTML = `
+        <div class="max-w-[82%] bg-[#EA580C] text-white text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-2xl rounded-tr-sm shadow-sm leading-relaxed">
+          ${escapeHTML(teks)}
+        </div>
+      `;
+      body.appendChild(div);
+      scrollCSKeBawah();
+    }
+
+    function tambahBalonBot(htmlKonten, produkTerkait = []) {
+      const body = document.getElementById("csChatBody");
+      const div = document.createElement("div");
+      div.className = "flex justify-start";
+
+      let kartuProdukHTML = "";
+      if (produkTerkait.length > 0) {
+        kartuProdukHTML = `<div class="mt-2.5 space-y-2">` + produkTerkait.map((p) => `
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex items-center gap-2">
+              <span class="text-lg shrink-0">${p.ikon}</span>
+              <div class="min-w-0">
+                <div class="text-[11px] sm:text-xs font-bold text-gray-900 truncate">${p.nama}</div>
+                <div class="text-[11px] font-extrabold text-[#047857]">${formatRupiah(p.harga)}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="tambahDariChatCS(${p.id}, this)"
+              class="shrink-0 px-2.5 py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white font-extrabold text-[11px] rounded-lg transition-all active:scale-95"
+            >+ Tambah</button>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      div.innerHTML = `
+        <div class="max-w-[88%] bg-white border border-gray-200/90 text-gray-800 text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl rounded-tl-sm shadow-sm leading-relaxed">
+          <div>${htmlKonten}</div>
+          ${kartuProdukHTML}
+        </div>
+      `;
+      body.appendChild(div);
+      scrollCSKeBawah();
+    }
+
+    function tambahDariChatCS(idProduk, btnEl) {
+      ubahQty(idProduk, 1);
+      const original = btnEl.textContent;
+      btnEl.textContent = "✓ Masuk";
+      btnEl.classList.remove("bg-[#EA580C]");
+      btnEl.classList.add("bg-[#059669]");
+      setTimeout(() => {
+        btnEl.textContent = original;
+        btnEl.classList.remove("bg-[#059669]");
+        btnEl.classList.add("bg-[#EA580C]");
+      }, 1400);
+    }
+
+    function tampilkanTypingCS() {
+      hapusTypingCS();
+      const body = document.getElementById("csChatBody");
+      const div = document.createElement("div");
+      div.id = "csTypingIndicator";
+      div.className = "flex justify-start";
+      div.innerHTML = `
+        <div class="bg-white border border-gray-200 text-gray-500 text-xs font-semibold px-3.5 py-2.5 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-2">
+          <span class="inline-flex gap-1">
+            <span class="w-1.5 h-1.5 bg-[#059669] rounded-full animate-bounce"></span>
+            <span class="w-1.5 h-1.5 bg-[#059669] rounded-full animate-bounce" style="animation-delay:0.12s"></span>
+            <span class="w-1.5 h-1.5 bg-[#059669] rounded-full animate-bounce" style="animation-delay:0.24s"></span>
+          </span>
+          <span>CS sedang mengetik...</span>
+        </div>
+      `;
+      body.appendChild(div);
+      scrollCSKeBawah();
+    }
+
+    function hapusTypingCS() {
+      const el = document.getElementById("csTypingIndicator");
+      if (el) el.remove();
+    }
+
+    function updateLinkWACS(pertanyaan) {
+      const pesan = `Assalamu'alaikum Admin Toko Berkah Limo, saya mau tanya:\n"${pertanyaan}"`;
+      document.getElementById("btnTeruskanWACS").href =
+        `https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent(pesan)}`;
+    }
+
+    function cariProdukDisebut(teksGabungan) {
+      const q = (teksGabungan || "").toLowerCase();
+      return produkList.filter((p) => {
+        const namaLower = (p.nama || "").toLowerCase();
+        const kataKunci = namaLower.split(/\s+/).filter((k) => k.length > 3);
+        return kataKunci.some((k) => q.includes(k));
+      });
+    }
+
+    async function panggilGeminiLangsung(pertanyaan) {
+      const res = await fetch("/api/cs-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: pertanyaan,
+          products: produkList.map((p) => ({
+            nama: p.nama,
+            kategori: p.kategori,
+            harga: p.harga,
+            stok: p.stok,
+            bahan: p.bahan,
+            manfaat: p.manfaat
+          })),
+          storeInfo: {
+            nama: "Toko Berkah Limo (Pasar Warga Depok)",
+            lokasi: "Kecamatan Limo, Kota Depok",
+            jam: "Setiap hari, 08.00 – 20.00 WIB",
+            wa: "0838-1178-2111"
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data?.reply) throw new Error("Balasan kosong");
+      return data.reply;
+    }
+
+    async function kirimPesanCS() {
+      const input = document.getElementById("csInput");
+      const teks = input.value.trim();
+      if (!teks) return;
+
+      updateLinkWACS(teks);
+      tambahBalonUser(teks);
+      input.value = "";
+      tampilkanTypingCS();
+
+      const statusLabel = document.getElementById("csStatusLabel");
+      try {
+        const reply = await panggilGeminiLangsung(teks);
+        hapusTypingCS();
+        if (statusLabel) statusLabel.textContent = "Gemini AI Aktif • Siap Bantu";
+        const produkTerkait = cariProdukDisebut(`${teks} ${reply}`);
+        tambahBalonBot(
+          escapeHTML(reply).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>"),
+          produkTerkait
+        );
+      } catch (err) {
+        hapusTypingCS();
+        if (statusLabel) statusLabel.textContent = "Mode Lokal Aktif • Cepat";
+        const hasil = jawabPertanyaanCS(teks);
+        tambahBalonBot(hasil.pesan, hasil.produk);
+      }
+    }
+
+    function jawabPertanyaanCS(inputAsli) {
+      const q = inputAsli.toLowerCase();
+
+      if (q.includes("daftar harga") || q.includes("semua produk") || q.includes("menu") || q.includes("katalog")) {
+        const listHTML = produkList.map((p) => `• ${p.ikon} <b>${p.nama}</b> — ${formatRupiah(p.harga)} (Stok: ${p.stok})`).join("<br>");
+        return { pesan: `Daftar produk aktif di <b>Toko Berkah Limo</b>:<br><br>${listHTML}`, produk: produkList };
+      }
+
+      const produkCocok = produkList.filter((p) => {
+        const g = `${p.nama} ${p.kategori} ${p.bahan} ${p.manfaat}`.toLowerCase();
+        if (q.includes("sapir") || q.includes("lerak") || q.includes("nanas")) return g.includes("sapir") || g.includes("lerak");
+        if (q.includes("mirami") || q.includes("herbal") || q.includes("jahe")) return g.includes("mirami") || g.includes("herbal");
+        if (q.includes("pedas") || q.includes("sambal") || q.includes("marni")) return g.includes("sambal") || g.includes("pedas");
+        if (q.includes("galantin") || q.includes("solo")) return g.includes("galantin");
+        if (q.includes("lemon")) return g.includes("lemon");
+        if (q.includes("sumsum") || q.includes("bubur")) return g.includes("sumsum");
+        return false;
+      });
+
+      if (produkCocok.length > 0) {
+        const info = produkCocok.map((p) =>
+          `• <b>${p.nama}</b> (${formatRupiah(p.harga)}, Stok: ${p.stok})<br>` +
+          `<b>Bahan:</b> ${p.bahan}<br><b>Manfaat:</b> ${p.manfaat}`
+        ).join("<br><br>");
+        return { pesan: `Ini detail produk yang Anda tanyakan:<br><br>${info}`, produk: produkCocok };
+      }
+
+      if (q.includes("ongkir") || q.includes("depok") || q.includes("kirim") || q.includes("antarwarga")) {
+        return {
+          pesan:
+            "🛵 Pengiriman memakai <b>ANTARWARGA (Kurir Lokal Depok)</b> atau Ambil di Toko (Rp0):<br>" +
+            "• Limo: Rp6.000 | Cinere: Rp10.000 | Sawangan: Rp12.000<br>" +
+            "• Pancoran Mas: Rp14.000 | Beji/Bojongsari: Rp15.000<br>" +
+            "• Cipayung: Rp16.000 | Cilodong/Sukmajaya: Rp18.000<br>" +
+            "• Cimanggis: Rp22.000 | Tapos: Rp25.000",
+          produk: []
+        };
+      }
+
+      if (q.includes("cod") || q.includes("bayar") || q.includes("transfer")) {
+        return { pesan: "💳 Tersedia pembayaran <b>COD (Bayar di Tempat)</b> dan <b>Transfer Bank / QRIS</b> saat checkout.", produk: [] };
+      }
+
+      if (q.includes("cara pesan") || q.includes("order") || q.includes("beli")) {
+        return {
+          pesan:
+            "🛒 <b>Cara pesan:</b><br>1. Tekan <b>+ Tambah</b> pada produk.<br>2. Buka bar oranye <b>Lihat Keranjang</b>.<br>3. Pilih kecamatan &amp; metode kirim.<br>4. Klik <b>Pesan via WhatsApp</b>.",
+          produk: []
+        };
+      }
+
+      return {
+        pesan: "Untuk pertanyaan khusus tersebut, silakan klik tombol <b>\"Teruskan ke WA Admin\"</b> di bawah ya. 😊",
+        produk: []
+      };
+    }
+
+    // Inisialisasi saat halaman dimuat
+    window.addEventListener("load", async () => {
+      renderKategori();
+      renderProduk();
+      updateBarKeranjang();
+
+      const savedUrl = localStorage.getItem(SB_URL_KEY);
+      const savedKey = localStorage.getItem(SB_ANON_KEY);
+      if (savedUrl && savedKey) {
+        await muatProdukDariSupabase(savedUrl, savedKey, false);
+      } else {
+        updateIndikatorStatusSupabase(false, "Mode Lokal (Data Contoh Depok)");
+      }
+    });
+  </script>
+</body>
+</html>
