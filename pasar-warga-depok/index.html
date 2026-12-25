@@ -1592,7 +1592,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         <p class="text-sm text-gray-600">Cukup pakai <b>Nomor WhatsApp</b> & <b>PIN 6 angka</b>. Tanpa ribet email atau biaya SMS!</p>
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-1">Nomor WhatsApp</label>
-          <input id="loginPhone" type="tel" placeholder="Contoh: 081234567890" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <input id="loginPhone" type="tel" placeholder="Contoh: 083811782111" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-1">PIN Keamanan (6 Angka)</label>
@@ -1600,6 +1600,12 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         </div>
         <button onclick="prosesLoginAtauDaftar()" id="btnLoginLanjut" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-base transition">
           Lanjut
+          <p class="text-center text-xs text-gray-500 mt-2">
+  Lupa PIN?
+  <a href="https://wa.me/6283811782111?text=Assalamualaikum%20Admin%20Pasar%20Warga%20Depok%2C%20saya%20lupa%20PIN%20login.%20Mohon%20bantu%20reset%20PIN%20untuk%20nomor%20WA%20saya." target="_blank" class="text-emerald-700 font-semibold underline">
+    Minta Reset ke WA Admin
+  </a>
+</p>
         </button>
       </div>
 
@@ -1720,6 +1726,18 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         </div>
 
         <button onclick="simpanProdukPenjual()" id="btnSimpanProduk" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
+          <div class="border-t pt-3 mt-3 space-y-2">
+  <button type="button" onclick="document.getElementById('boxUbahPin').classList.toggle('hidden')" class="text-xs font-semibold text-emerald-700 underline">
+    🔑 Ubah PIN Keamanan
+  </button>
+  <div id=id="boxUbahPinPembeli" class="hidden bg-gray-50 border rounded-xl p-3 space-y-2">
+    <input id="pinLamaInput" type="password" maxlength="6" inputmode="numeric" placeholder="PIN Lama (6 angka)" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+    <input id="pinBaruInput" type="password" maxlength="6" inputmode="numeric" placeholder="PIN Baru (6 angka)" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+    <button type="button" onclick="simpanPinBaru()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 rounded-lg text-xs">
+      Simpan PIN Baru
+    </button>
+  </div>
+</div>
           💾 Simpan & Tayangkan Produk
         </button>
       </div>
@@ -2074,6 +2092,51 @@ async function simpanProdukPenjual() {
   } finally {
     btn.disabled = false;
     btn.textContent = '💾 Simpan & Tayangkan Produk';
+  }
+}
+    async function simpanPinBaru() {
+  const sb = getSbConfig();
+  if (!sb) return;
+
+  const user = JSON.parse(localStorage.getItem('pw_user') || 'null');
+  if (!user || !user.phone) {
+    alert('Silakan login terlebih dahulu.');
+    return;
+  }
+
+  const pinLama = document.getElementById('pinLamaInput').value.trim();
+  const pinBaru = document.getElementById('pinBaruInput').value.trim();
+
+  if (pinLama !== user.pin) {
+    alert('PIN lama tidak sesuai!');
+    return;
+  }
+  if (!/^\d{6}$/.test(pinBaru)) {
+    alert('PIN baru harus tepat 6 angka.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/pasar_warga_users?phone=eq.${user.phone}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify({ pin: pinBaru })
+    });
+    if (!res.ok) throw new Error('Gagal memperbarui PIN di server');
+    
+    user.pin = pinBaru;
+    localStorage.setItem('pw_user', JSON.stringify(user));
+    document.getElementById('pinLamaInput').value = '';
+    document.getElementById('pinBaruInput').value = '';
+    document.getElementById('boxUbahPin').classList.add('hidden');
+    alert('PIN berhasil diperbarui!');
+  } catch (err) {
+    alert('Error: ' + err.message);
   }
 }
 </script>
