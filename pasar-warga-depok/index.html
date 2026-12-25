@@ -27,6 +27,8 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body class="min-h-screen bg-[#FFFDF5] text-gray-800 pb-28">
 
@@ -36,6 +38,9 @@
     <!-- 1. Header Toko (Hijau Emerald) -->
     <header class="bg-gradient-to-br from-[#059669] to-[#047857] text-white px-5 pt-5 pb-6 rounded-b-[28px] shadow-md">
       <!-- Baris Atas: Badge Status & Tombol Aksi -->
+      <button onclick="bukaAuthModal()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 py-1.5 rounded-xl text-sm shadow">
+  + Jual / Masuk
+</button>
       <div class="flex items-center justify-between gap-2 mb-3">
         <span id="headerDbBadge" class="inline-flex items-center gap-1.5 bg-[#FDE047] text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm truncate">
           <span class="w-2 h-2 rounded-full bg-emerald-700 shrink-0"></span>
@@ -1570,5 +1575,307 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
       }
     });
   </script>
+  <script>
+let tempPhone = '';
+let tempPin = '';
+let currentMap, currentMarker, activeLabelKoord;
+
+function getSbConfig() {
+  const url = localStorage.getItem(SB_URL_KEY);
+  const key = localStorage.getItem(SB_ANON_KEY);
+  if (!url || !key) {
+    alert('Koneksi Supabase belum aktif di browser ini. Silakan atur URL & Anon Key Supabase terlebih dahulu.');
+    return null;
+  }
+  return { url: url.replace(/\/$/, ''), key };
+}
+
+function normalisasiWa(no) {
+  let clean = (no || '').replace(/\D/g, '');
+  if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+  return clean;
+}
+
+function bukaAuthModal() {
+  const user = JSON.parse(localStorage.getItem('pw_user') || 'null');
+  document.getElementById('authModal').classList.remove('hidden');
+  if (user) {
+    tempPhone = user.phone;
+    if (user.role === 'penjual') tampilkanStep('stepFormPenjual', 'Tambah Produk Baru');
+    else tampilkanStep('stepFormPembeli', 'Profil Pembeli');
+  } else {
+    tampilkanStep('stepLogin', 'Masuk / Daftar Pasar Warga');
+  }
+}
+
+function tutupAuthModal() {
+  document.getElementById('authModal').classList.add('hidden');
+}
+
+function tampilkanStep(stepId, title) {
+  ['stepLogin', 'stepPilihPeran', 'stepFormPenjual', 'stepFormPembeli'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+  document.getElementById(stepId).classList.remove('hidden');
+  document.getElementById('authModalTitle').textContent = title;
+
+  if (stepId === 'stepFormPenjual') {
+    document.getElementById('labelWaPenjual').textContent = tempPhone;
+    activeLabelKoord = 'labelKoordinatPenjual';
+    initMapPicker('mapPenjual');
+  } else if (stepId === 'stepFormPembeli') {
+    document.getElementById('labelWaPembeli').textContent = tempPhone;
+    activeLabelKoord = 'labelKoordinatPembeli';
+    initMapPicker('mapPembeli');
+  }
+}
+
+async function prosesLoginAtauDaftar() {
+  const sb = getSbConfig();
+  if (!sb) return;
+
+  const phone = normalisasiWa(document.getElementById('loginPhone').value);
+  const pin = document.getElementById('loginPin').value.trim();
+  if (phone.length < 10 || pin.length !== 6) {
+    alert('Masukkan Nomor WA yang benar dan PIN tepat 6 angka.');
+    return;
+  }
+  tempPhone = phone;
+  tempPin = pin;
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/pasar_warga_users?phone=eq.${phone}&select=*`, {
+      headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` }
+    });
+    const rows = await res.json();
+    const data = rows && rows[0];
+
+    if (data) {
+      if (data.pin !== pin) {
+        alert('PIN salah! Silakan coba lagi.');
+        return;
+      }
+      localStorage.setItem('pw_user', JSON.stringify(data));
+      if (data.role === 'penjual') {
+        document.getElementById('pNamaPemilik').value = data.nama || '';
+        document.getElementById('pNamaToko').value = data.nama_toko || '';
+        document.getElementById('pAlamat').value = data.alamat_lengkap || '';
+        document.getElementById('pKecamatan').value = data.kecamatan || 'Limo';
+        tampilkanStep('stepFormPenjual', 'Tambah Produk Baru');
+      } else {
+        document.getElementById('bNama').value = data.nama || '';
+        document.getElementById('bAlamat').value = data.alamat_lengkap || '';
+        document.getElementById('bKecamatan').value = data.kecamatan || 'Limo';
+        tampilkanStep('stepFormPembeli', 'Profil Pembeli');
+      }
+    } else {
+      tampilkanStep('stepPilihPeran', 'Pilih Peran Anda');
+    }
+  } catch (err) {
+    alert('Gagal terhubung ke Supabase: ' + err.message);
+  }
+}
+
+function pilihPeran(role) {
+  if (role === 'penjual') tampilkanStep('stepFormPenjual', 'Daftar Penjual & Tambah Produk');
+  else tampilkanStep('stepFormPembeli', 'Lengkapi Data Pembeli');
+}
+
+function initMapPicker(elementId, defaultLat = -6.3775, defaultLng = 106.7826) {
+  setTimeout(() => {
+    if (currentMap) currentMap.remove();
+    currentMap = L.map(elementId).setView([defaultLat, defaultLng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(currentMap);
+    currentMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(currentMap);
+    updateCoords(defaultLat, defaultLng);
+
+    currentMarker.on('dragend', () => {
+      const pos = currentMarker.getLatLng();
+      updateCoords(pos.lat, pos.lng);
+    });
+    currentMap.on('click', (e) => {
+      currentMarker.setLatLng(e.latlng);
+      updateCoords(e.latlng.lat, e.latlng.lng);
+    });
+  }, 200);
+}
+
+function updateCoords(lat, lng) {
+  document.getElementById('inputLat').value = lat.toFixed(6);
+  document.getElementById('inputLng').value = lng.toFixed(6);
+  if (activeLabelKoord) {
+    document.getElementById(activeLabelKoord).textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  }
+}
+
+function ambilLokasiGPS() {
+  if (!navigator.geolocation) return alert('Browser tidak mendukung GPS.');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      if (currentMap && currentMarker) {
+        currentMap.setView([lat, lng], 16);
+        currentMarker.setLatLng([lat, lng]);
+      }
+      updateCoords(lat, lng);
+    },
+    () => alert('Gagal membaca GPS. Pastikan izin lokasi HP diaktifkan.'),
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+async function simpanProfilPembeli() {
+  const sb = getSbConfig();
+  if (!sb) return;
+
+  const payload = {
+    phone: tempPhone,
+    pin: tempPin,
+    role: 'pembeli',
+    nama: document.getElementById('bNama').value.trim(),
+    kecamatan: document.getElementById('bKecamatan').value,
+    alamat_lengkap: document.getElementById('bAlamat').value.trim(),
+    lat: parseFloat(document.getElementById('inputLat').value),
+    lng: parseFloat(document.getElementById('inputLng').value)
+  };
+  if (!payload.nama || !payload.alamat_lengkap) return alert('Nama dan alamat wajib diisi.');
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/pasar_warga_users?on_conflict=phone`, {
+      method: 'POST',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=representation'
+      },
+      body: JSON.stringify(payload)
+    });
+    const rows = await res.json();
+    if (!res.ok) throw new Error(rows.message || 'Gagal menyimpan profil');
+    localStorage.setItem('pw_user', JSON.stringify(rows[0] || payload));
+    alert('Profil pembeli berhasil disimpan!');
+    tutupAuthModal();
+  } catch (err) {
+    alert('Gagal menyimpan profil: ' + err.message);
+  }
+}
+
+async function simpanProdukPenjual() {
+  const sb = getSbConfig();
+  if (!sb) return;
+
+  const btn = document.getElementById('btnSimpanProduk');
+  const namaPemilik = document.getElementById('pNamaPemilik').value.trim();
+  const namaToko = document.getElementById('pNamaToko').value.trim();
+  const namaProduk = document.getElementById('pNamaProduk').value.trim();
+  const kategori = document.getElementById('pKategori').value;
+  const harga = parseInt(document.getElementById('pHarga').value, 10) || 0;
+  const bahan = document.getElementById('pBahan').value.trim();
+  const keunggulan = document.getElementById('pKeunggulan').value.trim();
+  const halal = document.getElementById('pHalal').value.trim();
+  const haki = document.getElementById('pHaki').value.trim();
+  const kecamatan = document.getElementById('pKecamatan').value;
+  const alamat = document.getElementById('pAlamat').value.trim();
+  const lat = parseFloat(document.getElementById('inputLat').value);
+  const lng = parseFloat(document.getElementById('inputLng').value);
+  const fileFoto = document.getElementById('pFoto').files[0];
+
+  if (!namaPemilik || !namaToko || !namaProduk || !harga || !bahan || !keunggulan || !alamat) {
+    return alert('Lengkapi semua kolom wajib (bertanda *) terlebih dahulu.');
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+
+  try {
+    // 1. Simpan/update akun penjual
+    const userPayload = {
+      phone: tempPhone,
+      pin: tempPin || JSON.parse(localStorage.getItem('pw_user') || '{}').pin,
+      role: 'penjual',
+      nama: namaPemilik,
+      nama_toko: namaToko,
+      kecamatan,
+      alamat_lengkap: alamat,
+      lat,
+      lng
+    };
+    const uRes = await fetch(`${sb.url}/rest/v1/pasar_warga_users?on_conflict=phone`, {
+      method: 'POST',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=representation'
+      },
+      body: JSON.stringify(userPayload)
+    });
+    const uRows = await uRes.json();
+    if (uRows && uRows[0]) localStorage.setItem('pw_user', JSON.stringify(uRows[0]));
+
+    // 2. Upload foto ke bucket 'produk-media' (jika dipilih)
+    let imageUrl = '';
+    if (fileFoto) {
+      const ext = fileFoto.name.split('.').pop();
+      const fileName = `${tempPhone}_${Date.now()}.${ext}`;
+      const upRes = await fetch(`${sb.url}/storage/v1/object/produk-media/${fileName}`, {
+        method: 'POST',
+        headers: {
+          apikey: sb.key,
+          Authorization: `Bearer ${sb.key}`,
+          'Content-Type': fileFoto.type
+        },
+        body: fileFoto
+      });
+      if (upRes.ok) {
+        imageUrl = `${sb.url}/storage/v1/object/public/produk-media/${fileName}`;
+      }
+    }
+
+    // 3. Simpan produk ke tabel aktif 'products'
+    const pRes = await fetch(`${sb.url}/rest/v1/products`, {
+      method: 'POST',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify({
+        owner_phone: tempPhone,
+        nama_toko: namaToko,
+        name: namaProduk,
+        category: kategori,
+        price: harga,
+        bahan_baku: bahan,
+        keunggulan,
+        nomor_halal: halal || null,
+        nomor_haki_merk: haki || null,
+        kecamatan,
+        alamat_lengkap: alamat,
+        lat,
+        lng,
+        image_url: imageUrl
+      })
+    });
+    if (!pRes.ok) {
+      const pErr = await pRes.json();
+      throw new Error(pErr.message || 'Gagal menyimpan produk');
+    }
+
+    alert('Produk berhasil ditambahkan!');
+    tutupAuthModal();
+    location.reload();
+  } catch (err) {
+    alert('Error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 Simpan & Tayangkan Produk';
+  }
+}
+</script>
 </body>
 </html>
