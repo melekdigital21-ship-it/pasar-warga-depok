@@ -1051,9 +1051,11 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
             </div>`;
 
         const mediaHTML = p.foto_url
-          ? `<img src="${p.foto_url}" alt="${p.nama}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-20 h-20 rounded-2xl object-cover border shrink-0">
-             <div class="hidden w-20 h-20 rounded-2xl border items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`
-          : `<div class="w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`;
+  ? (p.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(p.foto_url))
+    ? `<video src="${p.foto_url}" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 shrink-0 bg-black" muted loop playsinline autoplay></video>`
+    : `<img src="${p.foto_url}" alt="${p.nama}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 shrink-0" />
+       <div class="hidden w-20 h-20 rounded-2xl border items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`
+  : `<div class="w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`;
 
         return `
           <article class="bg-white rounded-2xl p-3.5 border border-gray-200/80 shadow-[0_3px_12px_rgba(0,0,0,0.03)] flex gap-3.5 items-start">
