@@ -882,9 +882,20 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
     }
 
     async function muatProdukDariSupabase(url, key, showBanner = false) {
-      if (!window.supabase || !url || !key) {
-        updateIndikatorStatusSupabase(false, "Mode Lokal (Data Contoh Depok)");
-        return false;
+  const finalUrl = url || localStorage.getItem(SB_URL_KEY) || DEFAULT_SB_URL;
+  const finalKey = key || localStorage.getItem(SB_ANON_KEY) || DEFAULT_SB_KEY;
+
+  if (!window.supabase || !finalUrl || !finalKey) {
+    updateIndikatorStatusSupabase(false, "Mode Lokal (Data Contoh Depok)");
+    return false;
+  }
+
+  try {
+    sbClient = window.supabase.createClient(finalUrl, finalKey);
+    const { data, error } = await sbClient
+      .from("products")
+      .select("*")
+      .order("created_at", { ascending: false });
       }
 
       try {
