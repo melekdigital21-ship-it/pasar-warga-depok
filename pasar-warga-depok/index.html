@@ -2142,6 +2142,13 @@ async function simpanProdukPenjual() {
     alert('Error: ' + err.message);
   }
 }
+ window.addEventListener("load", () => {
+  const savedUrl = localStorage.getItem(SB_URL_KEY) || DEFAULT_SB_URL;
+  const savedKey = localStorage.getItem(SB_ANON_KEY) || DEFAULT_SB_KEY;
+  if (savedUrl && savedKey) {
+    muatProdukDariSupabase(savedUrl, savedKey, false);
+  }
+});   
 </script>
 </body>
 </html>
