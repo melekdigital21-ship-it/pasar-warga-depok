@@ -890,7 +890,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
       try {
         sbClient = window.supabase.createClient(url, key);
         const { data, error } = await sbClient
-          .from("pasar_warga_produk")
+          .from("products")
           .select("*")
           .order("created_at", { ascending: false });
 
