@@ -1799,13 +1799,12 @@ let tempPhone = '';
 let tempPin = '';
 let currentMap, currentMarker, activeLabelKoord;
 
+const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
+const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
+
 function getSbConfig() {
-  const url = localStorage.getItem(SB_URL_KEY);
-  const key = localStorage.getItem(SB_ANON_KEY);
-  if (!url || !key) {
-    alert('Koneksi Supabase belum aktif di browser ini. Silakan atur URL & Anon Key Supabase terlebih dahulu.');
-    return null;
-  }
+  const url = localStorage.getItem(SB_URL_KEY) || DEFAULT_SB_URL;
+  const key = localStorage.getItem(SB_ANON_KEY) || DEFAULT_SB_KEY;
   return { url: url.replace(/\/$/, ''), key };
 }
 
