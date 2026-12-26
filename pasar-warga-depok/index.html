@@ -890,50 +890,42 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
     return false;
   }
 
-  try {
+ try {
     sbClient = window.supabase.createClient(finalUrl, finalKey);
     const { data, error } = await sbClient
       .from("products")
       .select("*")
       .order("created_at", { ascending: false });
-    
 
-      try {
-        sbClient = window.supabase.createClient(url, key);
-        const { data, error } = await sbClient
-          .from("products")
-          .select("*")
-          .order("created_at", { ascending: false });
+    if (error) throw error;
+    if (!data || data.length === 0) {
+      produkList = [...defaultProdukLokal];
+      updateIndikatorStatusSupabase(true, "Terhubung Supabase (Tabel kosong → Lokal)");
+      renderProduk();
+      if (showBanner) tampilkanSyncBanner("Supabase terhubung, namun tabel produk masih kosong. Menampilkan data lokal.", "warn");
+      return true;
+    }
 
-        if (error) throw error;
-        if (!data || data.length === 0) {
-          produkList = [...defaultProdukLokal];
-          updateIndikatorStatusSupabase(true, "Terhubung Supabase (Tabel kosong → Lokal)");
-          renderProduk();
-          if (showBanner) tampilkanSyncBanner("Supabase terhubung, namun tabel produk masih kosong. Menampilkan data contoh.", "warn");
-          return true;
-        }
-
-        produkList = data.map((item) => {
-          const style = pilihIkonKategori(item.kategori);
-          return {
-            id: item.id,
-            nama: item.nama_produk,
-            kategori: item.kategori || "Kuliner",
-            harga: Number(item.harga) || 0,
-            stok: typeof item.stok === "number" ? item.stok : 10,
-            toko: item.toko_nama || "Toko Berkah Limo",
-            kecamatan: item.kecamatan || "Limo",
-            wa: item.no_wa_toko || NOMOR_WA_ADMIN,
-            deskripsi: item.manfaat || item.bahan || "Produk UMKM lokal Kota Depok.",
-            bahan: item.bahan || "-",
-            manfaat: item.manfaat || "-",
-            foto_url: item.foto_url || "",
-            ikon: style.ikon,
-            warnaBg: style.warnaBg
-          };
-        });
-
+    produkList = data.map((item) => {
+      const kategoriFix = item.category || item.kategori || "Lainnya";
+      const style = pilihIkonKategori(kategoriFix);
+      return {
+        id: item.id,
+        nama: item.name || item.nama_produk || "Produk UMKM",
+        kategori: kategoriFix,
+        harga: Number(item.price || item.harga) || 0,
+        stok: typeof (item.stock ?? item.stok) === "number" ? (item.stock ?? item.stok) : 10,
+        toko: item.store_name || item.toko_nama || "Toko Berkah Limo",
+        kecamatan: item.district || item.kecamatan || "Limo",
+        wa: item.phone || item.no_wa_toko || NOMOR_WA_ADMIN,
+        deskripsi: item.description || item.manfaat || item.bahan || "Produk UMKM Lokal Kota Depok.",
+        bahan: item.bahan || "-",
+        manfaat: item.manfaat || "-",
+        foto_url: item.image_url || item.foto_url || "",
+        ikon: style.ikon,
+        warnaBg: style.warnaBg
+      };
+    });
         updateIndikatorStatusSupabase(true, "Terhubung Supabase Live");
         renderKategori();
         renderProduk();
