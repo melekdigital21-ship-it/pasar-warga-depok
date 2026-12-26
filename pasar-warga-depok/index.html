@@ -921,7 +921,8 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         deskripsi: item.description || item.manfaat || item.bahan || "Produk UMKM Lokal Kota Depok.",
         bahan: item.bahan || "-",
         manfaat: item.manfaat || "-",
-        foto_url: item.image_url || item.foto_url || "",
+        foto_url: item.media_url || item.image_url || item.foto_url || "",
+        media_type: item.media_type || "image",
         ikon: style.ikon,
         warnaBg: style.warnaBg
       };
