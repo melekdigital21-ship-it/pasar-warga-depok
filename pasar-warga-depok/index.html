@@ -861,7 +861,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         notif.textContent = `✓ Berhasil terhubung! ${produkList.length} produk dimuat dari Supabase.`;
         notif.className = "text-xs font-semibold rounded-xl px-3 py-2 border text-center bg-emerald-50 border-emerald-200 text-[#047857]";
       } else {
-        notif.textContent = "Tidak bisa memuat tabel pasar_warga_produk. Menampilkan data lokal sebagai fallback.";
+        notif.textContent = "Tidak bisa memuat tabel products. Menampilkan data lokal sebagai fallback.";
         notif.className = "text-xs font-semibold rounded-xl px-3 py-2 border text-center bg-amber-50 border-amber-200 text-amber-800";
       }
     }
