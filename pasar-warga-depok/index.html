@@ -1723,19 +1723,22 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
           <div class="text-[11px] text-gray-500">Koordinat: <span id="labelKoordinatPenjual">-6.377500, 106.782600</span></div>
         </div>
 
+        <!-- Kotak Ubah PIN (di luar tombol Simpan) -->
+        <div class="border-t pt-3 mt-3 space-y-2">
+          <button type="button" onclick="document.getElementById('boxUbahPin').classList.toggle('hidden')" class="text-xs font-semibold text-emerald-700 underline">
+            🔑 Ubah PIN Keamanan
+          </button>
+          <div id="boxUbahPin" class="hidden bg-gray-50 border rounded-xl p-3 space-y-2">
+            <input id="pinLamaInput" type="password" maxlength="6" inputmode="numeric" placeholder="PIN Lama (6 angka)" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+            <input id="pinBaruInput" type="password" maxlength="6" inputmode="numeric" placeholder="PIN Baru (6 angka)" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
+            <button type="button" onclick="simpanPinBaru()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 rounded-lg text-xs">
+              Simpan PIN Baru
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol Simpan Produk (utuh & terpisah) -->
         <button onclick="simpanProdukPenjual()" id="btnSimpanProduk" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">
-          <div class="border-t pt-3 mt-3 space-y-2">
-  <button type="button" onclick="document.getElementById('boxUbahPin').classList.toggle('hidden')" class="text-xs font-semibold text-emerald-700 underline">
-    🔑 Ubah PIN Keamanan
-  </button>
-  <div id=id="boxUbahPinPembeli" class="hidden bg-gray-50 border rounded-xl p-3 space-y-2">
-    <input id="pinLamaInput" type="password" maxlength="6" inputmode="numeric" placeholder="PIN Lama (6 angka)" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
-    <input id="pinBaruInput" type="password" maxlength="6" inputmode="numeric" placeholder="PIN Baru (6 angka)" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
-    <button type="button" onclick="simpanPinBaru()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 rounded-lg text-xs">
-      Simpan PIN Baru
-    </button>
-  </div>
-</div>
           💾 Simpan & Tayangkan Produk
         </button>
       </div>
