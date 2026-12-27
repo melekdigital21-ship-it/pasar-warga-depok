@@ -1513,7 +1513,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
       const q = inputAsli.toLowerCase();
 
       if (q.includes("daftar harga") || q.includes("semua produk") || q.includes("menu") || q.includes("katalog")) {
-        const listHTML = produkList.map((p) => `• ${p.ikon} <b>${p.nama}</b> — ${formatRupiah(p.harga)} (Stok: ${p.stok})`).join("<br>");
+        const listHTML = produkList.map((p) => `• ${mediaCS} <b>${p.nama}</b> — ${formatRupiah(p.harga)} (Stok: ${p.stok})`).join("<br>");
         return { pesan: `Daftar produk aktif di <b>Toko Berkah Limo</b>:<br><br>${listHTML}`, produk: produkList };
       }
 
