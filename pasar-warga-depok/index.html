@@ -38,11 +38,11 @@
     <!-- 1. Header Toko (Hijau Emerald) -->
     <header class="bg-gradient-to-br from-[#059669] to-[#047857] text-white px-5 pt-5 pb-6 rounded-b-[28px] shadow-md">
       <!-- Baris Atas: Badge Status & Tombol Aksi -->
-      <button onclick="bukaAuthModal()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 py-1.5 rounded-xl text-sm shadow">
+      <button onclick="bukaAuthModal()" class="hidden bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 py-1.5 rounded-xl text-sm shadow">
   + Jual / Masuk
 </button>
       <div class="flex items-center justify-between gap-2 mb-3">
-        <span id="headerDbBadge" class="inline-flex items-center gap-1.5 bg-[#FDE047] text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm truncate">
+       <span id="headerDbBadge" class="hidden inline-flex items-center gap-1.5 bg-[#FDE047] text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full">
           <span class="w-2 h-2 rounded-full bg-emerald-700 shrink-0"></span>
           <span id="headerDbBadgeText">Mode Lokal</span>
         </span>
@@ -52,7 +52,7 @@
             type="button"
             onclick="bukaModalSupabase()"
             aria-label="Pengaturan Supabase"
-            class="inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
+            class="hidden inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
           >
             <span>🗄️</span>
             <span>Supabase</span>
@@ -61,7 +61,7 @@
           <button
             type="button"
             onclick="bukaModalInfo()"
-            class="text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
+            class="hidden text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
           >
             Info &amp; Maps
           </button>
@@ -70,7 +70,7 @@
             type="button"
             onclick="bukaModalKeranjang()"
             aria-label="Buka Keranjang Belanja"
-            class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 transition-colors active:scale-95"
+            class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-300 text-gray-900 shadow-md transition-colors active:scale-95"
           >
             <span class="text-base">🛒</span>
             <span
