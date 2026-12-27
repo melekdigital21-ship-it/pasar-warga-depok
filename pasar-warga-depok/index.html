@@ -2129,20 +2129,20 @@ async function simpanProdukPenjual() {
   body: JSON.stringify(payload)
 });
 
-const rawText = await res.clone().text().catch(() => '');
-let data = null;
+const resText = await res.clone().text().catch(() => '');
+let resData = null;
 try {
-  data = rawText ? JSON.parse(rawText) : null;
+  resData = resText ? JSON.parse(resText) : null;
 } catch (_) {
-  data = null;
+  resData = null;
 }
 
 if (!res.ok) {
-  const msg =
-    (data && (data.message || data.error_description || data.hint)) ||
-    rawText ||
+  const detail =
+    (resData && (resData.message || resData.error_description || resData.hint)) ||
+    resText ||
     `HTTP ${res.status}`;
-  throw new Error(msg);
+  throw new Error(detail);
 }
 
     alert('Produk berhasil ditambahkan!');
