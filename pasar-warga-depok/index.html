@@ -1059,7 +1059,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
 
         return `
           <article class="bg-white rounded-2xl p-3.5 border border-gray-200/80 shadow-[0_3px_12px_rgba(0,0,0,0.03)] flex gap-3.5 items-start">
-            ${mediaHTML}
+           <div onclick="bukaDetailProduk(${p.id})" class="cursor-pointer shrink-0">${mediaHTML}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <span class="inline-block text-[10px] font-bold uppercase tracking-wide text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-md">
@@ -1069,7 +1069,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
                   Stok: <span class="text-gray-800">${p.stok}</span>
                 </span>
               </div>
-              <h2 class="text-sm sm:text-[15px] font-extrabold text-gray-900 leading-snug mt-1">
+             <h2 onclick="bukaDetailProduk(${p.id})" class="cursor-pointer text-sm sm:text-[15px] font-extrabold text-gray-900 leading-snug mt-1 hover:text-[#047857]">
                 ${p.nama}
               </h2>
               <div class="mt-1.5 bg-emerald-50/60 border border-emerald-100 rounded-lg px-2 py-1 text-[10px] leading-snug text-gray-600 space-y-0.5">
@@ -1383,7 +1383,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
 
   return `
     <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 flex items-center justify-between gap-2">
-      <div class="min-w-0 flex items-center gap-2">
+     <div onclick="bukaDetailProduk(${p.id})" class="min-w-0 flex items-center gap-2 cursor-pointer">
         ${mediaCS}
         <div class="min-w-0">
           <div class="text-[11px] sm:text-xs font-bold text-gray-900 truncate">${p.nama}</div>
@@ -2161,6 +2161,96 @@ async function simpanProdukPenjual() {
     muatProdukDariSupabase(savedUrl, savedKey, false);
   }
 });   
+</script>
+  <!-- Modal Detail Produk -->
+<div id="modal-detail-produk" class="fixed inset-0 z-[90] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) tutupDetailProduk()">
+  <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+    <div class="relative bg-black shrink-0">
+      <button type="button" onclick="tutupDetailProduk()" aria-label="Tutup" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/95 text-gray-900 font-extrabold text-lg flex items-center justify-center shadow-lg">✕</button>
+      <div id="detail-media-wrap" class="w-full max-h-[45vh] flex items-center justify-center bg-gray-900 overflow-hidden"></div>
+    </div>
+    <div class="p-5 overflow-y-auto space-y-3 flex-1">
+      <div class="flex items-center justify-between gap-2">
+        <span id="detail-kategori" class="text-[11px] font-bold uppercase tracking-wide text-[#047857] bg-emerald-50 px-2.5 py-1 rounded-full"></span>
+        <span id="detail-stok" class="text-xs font-bold text-gray-500"></span>
+      </div>
+      <h3 id="detail-nama" class="text-lg font-extrabold text-gray-900 leading-snug"></h3>
+      <div id="detail-harga" class="text-xl font-extrabold text-[#EA580C]"></div>
+      <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 text-sm text-gray-700 leading-relaxed space-y-2">
+        <div>
+          <span class="font-bold text-gray-900 block text-xs uppercase tracking-wide mb-0.5">Deskripsi Produk</span>
+          <p id="detail-deskripsi" class="whitespace-pre-line"></p>
+        </div>
+        <div id="detail-bahan-wrap">
+          <span class="font-bold text-gray-900 block text-xs uppercase tracking-wide mb-0.5">Bahan</span>
+          <p id="detail-bahan"></p>
+        </div>
+        <div id="detail-manfaat-wrap">
+          <span class="font-bold text-gray-900 block text-xs uppercase tracking-wide mb-0.5">Manfaat</span>
+          <p id="detail-manfaat"></p>
+        </div>
+      </div>
+    </div>
+    <div class="p-4 border-t border-gray-100 bg-white flex gap-2 shrink-0">
+      <button type="button" onclick="tutupDetailProduk()" class="px-4 py-3 rounded-xl border border-gray-200 text-sm font-bold text-gray-600">Tutup</button>
+      <button type="button" id="detail-btn-tambah" class="flex-1 px-4 py-3 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-extrabold shadow">+ Tambah ke Keranjang</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function bukaDetailProduk(id) {
+    const p = produkList.find((x) => String(x.id) === String(id));
+    if (!p) return;
+
+    const mediaWrap = document.getElementById("detail-media-wrap");
+    if (p.foto_url) {
+      const isVid = p.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(p.foto_url);
+      if (isVid) {
+        mediaWrap.innerHTML = `<video src="${p.foto_url}" controls autoplay playsinline class="w-full max-h-[45vh] object-contain bg-black"></video>`;
+      } else {
+        mediaWrap.innerHTML = `<img src="${p.foto_url}" alt="${p.nama}" class="w-full max-h-[45vh] object-contain bg-gray-900" />`;
+      }
+    } else {
+      mediaWrap.innerHTML = `<div class="w-full h-48 flex items-center justify-center text-6xl ${p.warnaBg}">${p.ikon}</div>`;
+    }
+
+    document.getElementById("detail-kategori").textContent = p.kategori || "UMKM";
+    document.getElementById("detail-stok").textContent = `Stok: ${p.stok ?? 0}`;
+    document.getElementById("detail-nama").textContent = p.nama || "-";
+    document.getElementById("detail-harga").textContent = formatRupiah(p.harga);
+    document.getElementById("detail-deskripsi").textContent = p.deskripsi || "Produk UMKM lokal Kota Depok.";
+
+    const bahanEl = document.getElementById("detail-bahan");
+    const bahanWrap = document.getElementById("detail-bahan-wrap");
+    if (p.bahan && p.bahan !== "-") {
+      bahanEl.textContent = p.bahan;
+      bahanWrap.classList.remove("hidden");
+    } else {
+      bahanWrap.classList.add("hidden");
+    }
+
+    const manfaatEl = document.getElementById("detail-manfaat");
+    const manfaatWrap = document.getElementById("detail-manfaat-wrap");
+    if (p.manfaat && p.manfaat !== "-") {
+      manfaatEl.textContent = p.manfaat;
+      manfaatWrap.classList.remove("hidden");
+    } else {
+      manfaatWrap.classList.add("hidden");
+    }
+
+    document.getElementById("detail-btn-tambah").onclick = () => {
+      ubahQty(p.id, 1);
+      tutupDetailProduk();
+    };
+
+    document.getElementById("modal-detail-produk").classList.remove("hidden");
+  }
+
+  function tutupDetailProduk() {
+    document.getElementById("modal-detail-produk").classList.add("hidden");
+    document.getElementById("detail-media-wrap").innerHTML = "";
+  }
 </script>
 </body>
 </html>
