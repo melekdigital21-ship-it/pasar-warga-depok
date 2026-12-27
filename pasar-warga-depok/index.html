@@ -2501,44 +2501,50 @@ function resetModeEditProduk() {
     }
 
     const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
-    let res = await fetch(endpoint, {
-      method: 'PATCH',
-      headers: {
-        apikey: sb.key,
-        Authorization: `Bearer ${sb.key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation'
-      },
-      body: JSON.stringify(payload)
-    });
+    let payloadPatch = { ...payload };
+    delete payloadPatch.foto_url;
 
-    // Fallback jika nama kolom stok di tabel adalah `stock` bukan `stok`
-    if (!res.ok) {
-      let errText = '';
-if (!res.ok) {
-  errText = await res.text();
-  if (/stok/i.test(errText)) {
-    const fallbackPayload = { ...payload, stock: payload.stok };
-    delete fallbackPayload.stok;
-    res = await fetch(endpoint, {
-      method: 'PATCH',
-      headers: {
-        apikey: sb.key,
-        Authorization: `Bearer ${sb.key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation'
-      },
-      body: JSON.stringify(fallbackPayload)
-    });
+    const kirimPatch = (bodyObj) =>
+      fetch(endpoint, {
+        method: 'PATCH',
+        headers: {
+          apikey: sb.key,
+          Authorization: `Bearer ${sb.key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify(bodyObj)
+      });
+
+    let res = await kirimPatch(payloadPatch);
+    let errText = '';
+
     if (!res.ok) {
       errText = await res.text();
-    }
-  }
-}
 
-if (!res.ok) {
-  throw new Error(errText || `HTTP ${res.status}`);
-}
+      // Fallback nama kolom stok -> stock
+      if (/stok/i.test(errText) && 'stok' in payloadPatch) {
+        payloadPatch = { ...payloadPatch, stock: payloadPatch.stok };
+        delete payloadPatch.stok;
+        res = await kirimPatch(payloadPatch);
+        errText = res.ok ? '' : await res.text();
+      }
+
+      // Fallback PGRST204: buang kolom yang tidak ada di schema cache lalu retry
+      for (let i = 0; i < 4 && !res.ok; i++) {
+        const match = errText.match(/Could not find the '([^']+)' column/);
+        if (!match) break;
+        const badCol = match[1];
+        if (!(badCol in payloadPatch)) break;
+        delete payloadPatch[badCol];
+        res = await kirimPatch(payloadPatch);
+        errText = res.ok ? '' : await res.text();
+      }
+    }
+
+    if (!res.ok) {
+      throw new Error(errText || `HTTP ${res.status}`);
+    }
     }
 
     const updatedRows = await res.json();
