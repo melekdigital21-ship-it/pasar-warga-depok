@@ -2369,6 +2369,122 @@ async function bukaProdukDenganPin() {
     renderDaftarProdukSaya(false);
   }
 }
+  function getSumberProdukAman() {
+  if (typeof produkList !== 'undefined' && Array.isArray(produkList) && produkList.length) {
+    window.produkList = produkList;
+    return produkList;
+  }
+  if (Array.isArray(window.produkList)) return window.produkList;
+  return [];
+}
+
+async function renderDaftarProdukSaya(tampilkanSemua = false) {
+  const wrap = document.getElementById('daftarProdukSaya');
+  if (!wrap) return;
+
+  const norm = (v) => (typeof normalisasiWa === 'function'
+    ? normalisasiWa(v)
+    : String(v || '').replace(/\D/g, '').replace(/^0/, '62'));
+
+  const waAktif = norm(
+    document.getElementById('input-wa-penjual')?.value ||
+    JSON.parse(localStorage.getItem('pw_user') || '{}').phone ||
+    '6283811782111'
+  );
+
+  let sumber = getSumberProdukAman();
+  if (!sumber.length) {
+    wrap.innerHTML = '<div class="text-gray-500">Data produk belum termuat.</div>';
+    return;
+  }
+
+  let list = sumber.filter((p) =>
+    norm(p.owner_phone || p.wa_penjual || p.phone || p.seller_phone || p.wa || '') === waAktif
+  );
+
+  if (!list.length && !tampilkanSemua) {
+    wrap.innerHTML = `
+      <div class="flex items-center justify-between gap-2 text-gray-600">
+        <span>Tidak ada produk untuk WA ${waAktif}.</span>
+        <button type="button" onclick="renderDaftarProdukSaya(true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold cursor-pointer">Lihat Semua (${sumber.length})</button>
+      </div>`;
+    return;
+  }
+
+  if (tampilkanSemua) list = sumber;
+
+  wrap.innerHTML = list.map((p) => {
+    const nama = String(p.name || p.nama_produk || p.title || '-').replace(/"/g, '&quot;');
+    const stok = p.stok ?? p.stock ?? 0;
+    const harga = Number(p.price ?? p.harga ?? 0).toLocaleString('id-ID');
+    const btnAksi = window.penjualTerverifikasi
+      ? `<button type="button" onclick="bukaEditDariDaftar('${String(p.id)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-gray-950 font-extrabold text-[11px] cursor-pointer">Edit</button>`
+      : `<span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Kunci PIN</span>`;
+
+    return `
+      <div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-emerald-100">
+        <div class="min-w-0">
+          <div class="font-bold text-gray-900 truncate">${nama}</div>
+          <div class="text-[11px] text-gray-600">Stok: ${stok} • Rp${harga}</div>
+        </div>
+        ${btnAksi}
+      </div>`;
+  }).join('');
+}
+
+function bukaEditDariDaftar(id) {
+  if (!window.penjualTerverifikasi) {
+    return alert('Masukkan PIN penjual terlebih dahulu untuk mengedit produk.');
+  }
+  const p = getSumberProdukAman().find((x) => String(x.id) === String(id));
+  if (!p) return alert('Produk tidak ditemukan.');
+
+  window.produkAktifId = p.id;
+  window.idProdukDiedit = p.id;
+  window.urlMediaLama = p.foto_url || p.media_url || p.image_url || '';
+  if (typeof mediaHasilKompres !== 'undefined') mediaHasilKompres = null;
+
+  if (typeof tutupDetailProduk === 'function') {
+    try { tutupDetailProduk(); } catch (_) {}
+  }
+
+  document.getElementById('authModal')?.classList.remove('hidden');
+  if (typeof tampilkanStep === 'function') {
+    tampilkanStep('stepFormPenjual', 'Edit Produk');
+  } else {
+    document.getElementById('stepFormPenjual')?.classList.remove('hidden');
+  }
+
+  const setVal = (idEl, val) => {
+    const el = document.getElementById(idEl);
+    if (el) el.value = val ?? '';
+  };
+
+  setVal('input-wa-penjual', p.owner_phone || p.wa_penjual || '6283811782111');
+  setVal('pNamaPemilik', p.owner_name || p.nama_pemilik || '');
+  setVal('pNamaToko', p.nama_toko || '');
+  setVal('pNamaProduk', p.name || p.nama_produk || '');
+  setVal('pKategori', p.category || p.kategori || 'Makanan & Minuman');
+  setVal('pHarga', p.price ?? p.harga ?? 0);
+  setVal('input-stok-produk', p.stok ?? p.stock ?? 0);
+  setVal('pBahan', p.bahan_baku || p.bahan || '');
+  setVal('pKeunggulan', p.keunggulan || '');
+  setVal('pHalal', p.nomor_halal || '');
+  setVal('pHaki', p.nomor_haki_merk || '');
+  setVal('pKecamatan', p.kecamatan || 'Limo');
+  setVal('pAlamat', p.alamat_lengkap || '');
+
+  const btn = document.getElementById('btnSimpanProduk');
+  if (btn) btn.textContent = 'Update Produk';
+}
+
+function resetModeEditProduk() {
+  window.idProdukDiedit = null;
+  window.urlMediaLama = '';
+  if (typeof mediaHasilKompres !== 'undefined') mediaHasilKompres = null;
+  const btn = document.getElementById('btnSimpanProduk');
+  if (btn) btn.textContent = 'Simpan Produk';
+}
 </script>
 </body>
 </html>
