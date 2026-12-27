@@ -2118,35 +2118,32 @@ async function simpanProdukPenjual() {
     }
 
     // 3. Simpan produk ke tabel aktif 'products'
-    const pRes = await fetch(`${sb.url}/rest/v1/products`, {
-      method: 'POST',
-      headers: {
-        apikey: sb.key,
-        Authorization: `Bearer ${sb.key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation'
-      },
-      body: JSON.stringify({
-        owner_phone: waPenjual,
-        nama_toko: namaToko,
-        name: namaProduk,
-        category: kategori,
-        price: harga,
-        bahan_baku: bahan,
-        keunggulan,
-        nomor_halal: halal || null,
-        nomor_haki_merk: haki || null,
-        kecamatan,
-        alamat_lengkap: alamat,
-        lat,
-        lng,
-        image_url: imageUrl
-      })
-    });
-    if (!pRes.ok) {
-      const pErr = await pRes.json();
-      throw new Error(pErr.message || 'Gagal menyimpan produk');
-    }
+    const res = await fetch(endpoint, {
+  method: 'PATCH',
+  headers: {
+    apikey: sbKey,
+    Authorization: `Bearer ${sbKey}`,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation'
+  },
+  body: JSON.stringify(payload)
+});
+
+const rawText = await res.clone().text().catch(() => '');
+let data = null;
+try {
+  data = rawText ? JSON.parse(rawText) : null;
+} catch (_) {
+  data = null;
+}
+
+if (!res.ok) {
+  const msg =
+    (data && (data.message || data.error_description || data.hint)) ||
+    rawText ||
+    `HTTP ${res.status}`;
+  throw new Error(msg);
+}
 
     alert('Produk berhasil ditambahkan!');
     tutupAuthModal();
