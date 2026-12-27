@@ -2203,6 +2203,14 @@ async function simpanProdukPenjual() {
     </div>
     <div class="p-4 border-t border-gray-100 bg-white flex gap-2 shrink-0">
       <button type="button" onclick="tutupDetailProduk()" class="px-4 py-3 rounded-xl border border-gray-200 text-sm font-bold text-gray-600">Tutup</button>
+      <button
+  type="button"
+  id="detail-btn-edit"
+  onclick="editProdukDariDetail()"
+  class="px-4 py-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm font-extrabold transition"
+>
+  Edit
+</button>
       <button type="button" id="detail-btn-tambah" class="flex-1 px-4 py-3 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-extrabold shadow">+ Tambah ke Keranjang</button>
     </div>
   </div>
@@ -2212,7 +2220,7 @@ async function simpanProdukPenjual() {
   function bukaDetailProduk(id) {
     const p = produkList.find((x) => String(x.id) === String(id));
     if (!p) return;
-
+produkAktifId = p.id;
     const mediaWrap = document.getElementById("detail-media-wrap");
     if (p.foto_url) {
       const isVid = p.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(p.foto_url);
