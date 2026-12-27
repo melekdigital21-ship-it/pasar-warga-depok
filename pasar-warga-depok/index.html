@@ -49,16 +49,20 @@
   <div class="flex items-center justify-between gap-2.5">
     <div class="flex items-center gap-2.5 min-w-0">
       <!-- Logo Toko Berkah Limo (Klik 3x cepat untuk buka panel Penjual) -->
-      <button
-        type="button"
-        onclick="klikLogoPenjual()"
-        title="Toko Berkah Limo"
-        class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-emerald-500 p-0.5 shadow-md shrink-0 flex items-center justify-center active:scale-95 transition cursor-pointer"
-      >
-        <div class="w-full h-full rounded-[10px] bg-[#064E3B] flex items-center justify-center text-amber-300 font-extrabold text-sm tracking-tight">
-          TBL
-        </div>
-      </button>
+     <button
+  type="button"
+  onclick="klikLogoPenjual()"
+  title="Toko Berkah Limo"
+  class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-emerald-500 p-0.5 shadow-md shrink-0 flex items-center justify-center active:scale-95 transition cursor-pointer"
+>
+  <div class="w-full h-full rounded-[10px] bg-[#064E3B] flex items-center justify-center">
+    <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+      <line x1="3" y1="6" x2="21" y2="6"/>
+      <path d="M16 10a4 4 0 0 1-8 0"/>
+    </svg>
+  </div>
+</button>
       <div class="min-w-0">
         <h1 class="text-lg sm:text-xl font-extrabold text-white leading-tight truncate">
           Toko Berkah Limo
@@ -1636,9 +1640,18 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
 
       <!-- STEP 3A: FORM PENJUAL & TAMBAH PRODUK -->
       <div id="stepFormPenjual" class="hidden space-y-3">
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-800">
-          Nomor WA Penjual: <b id="labelWaPenjual">-</b>
-        </div>
+       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-900">
+  <span id="labelWaPenjual" class="hidden"></span>
+  <label class="block text-[11px] font-bold text-emerald-900 mb-1">Nomor WA Penjual (Edit jika perlu) *</label>
+  <input
+    type="tel"
+    id="input-wa-penjual"
+    value="6283811782111"
+    placeholder="Contoh: 6283811782111"
+    required
+    class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-950"
+  />
+</div>
 
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -1847,6 +1860,8 @@ function tampilkanStep(stepId, title) {
 
   if (stepId === 'stepFormPenjual') {
     document.getElementById('labelWaPenjual').textContent = tempPhone;
+    const inputWaEl = document.getElementById('input-wa-penjual');
+if (inputWaEl) inputWaEl.value = tempPhone || '6283811782111';
     activeLabelKoord = 'labelKoordinatPenjual';
     initMapPicker('mapPenjual');
   } else if (stepId === 'stepFormPembeli') {
@@ -2007,7 +2022,9 @@ async function simpanProdukPenjual() {
   const alamat = document.getElementById('pAlamat').value.trim();
   const lat = parseFloat(document.getElementById('inputLat').value);
   const lng = parseFloat(document.getElementById('inputLng').value);
-  const fileFoto = document.getElementById('pFoto').files[0];
+  const fileFoto = mediaHasilKompres || document.getElementById('pFoto').files[0];
+  const waPenjual = normalisasiWa(document.getElementById('input-wa-penjual')?.value?.trim() || tempPhone || '6283811782111');
+  const stok = parseInt(document.getElementById('input-stok-produk')?.value, 10) || 0;
 
   if (!namaPemilik || !namaToko || !namaProduk || !harga || !bahan || !keunggulan || !alamat) {
     return alert('Lengkapi semua kolom wajib (bertanda *) terlebih dahulu.');
@@ -2019,7 +2036,7 @@ async function simpanProdukPenjual() {
   try {
     // 1. Simpan/update akun penjual
     const userPayload = {
-      phone: tempPhone,
+      phone: waPenjual || tempPhone,
       pin: tempPin || JSON.parse(localStorage.getItem('pw_user') || '{}').pin,
       role: 'penjual',
       nama: namaPemilik,
@@ -2071,7 +2088,7 @@ async function simpanProdukPenjual() {
         Prefer: 'return=representation'
       },
       body: JSON.stringify({
-        owner_phone: tempPhone,
+        owner_phone: waPenjual,
         nama_toko: namaToko,
         name: namaProduk,
         category: kategori,
