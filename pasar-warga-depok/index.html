@@ -35,93 +35,71 @@
   <!-- Wrapper Mobile-First -->
   <div class="w-full max-w-[480px] mx-auto min-h-screen bg-[#FFFDF5] shadow-[0_0_40px_rgba(0,0,0,0.05)]">
 
-    <!-- 1. Header Toko (Hijau Emerald) -->
-    <header class="bg-gradient-to-br from-[#059669] to-[#047857] text-white px-5 pt-5 pb-6 rounded-b-[28px] shadow-md">
-      <!-- Baris Atas: Badge Status & Tombol Aksi -->
-      <button onclick="bukaAuthModal()" class="hidden bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 py-1.5 rounded-xl text-sm shadow">
-  + Jual / Masuk
-</button>
-      <div class="flex items-center justify-between gap-2 mb-3">
-       <span id="headerDbBadge" style="display:none !important" class="hidden inline-flex items-center gap-1.5 bg-[#FDE047] text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full">
-          <span class="w-2 h-2 rounded-full bg-emerald-700 shrink-0"></span>
-          <span id="headerDbBadgeText">Mode Lokal</span>
-        </span>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <!-- Tombol Pengaturan Supabase -->
-          <button
-            type="button"
-            onclick="bukaModalSupabase()"
-            aria-label="Pengaturan Supabase"
-            class="hidden inline-flex items-center gap-1 text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
-          >
-            <span>🗄️</span>
-            <span>Supabase</span>
-          </button>
-          <!-- Tombol Info & Maps -->
-          <button
-            type="button"
-            onclick="bukaModalInfo()"
-            class="hidden text-[11px] font-bold bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 rounded-full transition-colors active:scale-95"
-          >
-            Info &amp; Maps
-          </button>
-          <!-- Tombol Ikon Keranjang dengan Badge -->
-          <button
-            type="button"
-            onclick="bukaModalKeranjang()"
-            aria-label="Buka Keranjang Belanja"
-            class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-300 text-gray-900 shadow-md transition-colors active:scale-95"
-          >
-            <span class="text-base">🛒</span>
-            <span
-              id="headerCartBadge"
-              class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#EA580C] text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#059669] shadow-sm"
-            >0</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Nama & Identitas Toko -->
-      <div class="flex items-center gap-3.5">
-       <!-- Logo Toko Berkah Limo (Klik 3x cepat untuk buka panel Penjual) -->
-<button
-  type="button"
-  onclick="klikLogoPenjual()"
-  title="Toko Berkah Limo"
-  class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-400 to-emerald-500 p-0.5 shadow-md shrink-0 flex items-center justify-center active:scale-95 transition"
->
-  <div class="w-full h-full rounded-[14px] bg-[#064E3B] flex items-center justify-center text-amber-300 font-extrabold text-base tracking-tight">
-    TBL
+    <!-- 1. Header Toko Kompak (Hijau Emerald) -->
+<header class="bg-gradient-to-br from-[#059669] to-[#047857] text-white px-4 pt-3.5 pb-3.5 rounded-b-[24px] shadow-md">
+  <!-- Elemen tersembunyi agar JavaScript lama tidak error -->
+  <div class="hidden" style="display:none !important">
+    <button onclick="bukaAuthModal()" type="button">+ Jual / Masuk</button>
+    <span id="headerDbBadge"><span id="headerDbBadgeText">Mode Lokal</span></span>
+    <button type="button" onclick="bukaModalSupabase()">Supabase</button>
+    <button type="button" onclick="bukaModalInfo()">Info &amp; Maps</button>
   </div>
-</button>
-        <div class="min-w-0">
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
-            Toko Berkah Limo
-          </h1>
-          <p class="text-xs font-semibold text-[#FDE047] mt-0.5">
-            Pasar Warga Depok &bull; Katalog &amp; CS AI
-          </p>
-        </div>
-      </div>
 
-      <!-- Lokasi & Jam Buka -->
-      <div class="mt-4 pt-3.5 border-t border-white/20 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-[13px] text-emerald-50 font-medium">
-        <a
-  href="https://www.google.com/maps/search/?api=1&query=Kecamatan+Limo,+Kota+Depok,+Jawa+Barat"
-  target="_blank"
-  rel="noopener noreferrer"
-  class="inline-flex items-center gap-1.5 hover:text-amber-300 hover:underline transition"
->
-  <svg class="w-4 h-4 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/>
-  </svg>
-  <span>Kecamatan Limo, Kota Depok</span>
-</a>
-        <span class="inline-flex items-center gap-1.5">
-          <span>🕒</span>
-          <span>Buka 08.00 – 20.00 WIB</span>
-        </span>
+  <!-- Baris Utama: Logo TBL + Nama Toko + Keranjang Kuning Sejajar -->
+  <div class="flex items-center justify-between gap-2.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <!-- Logo Toko Berkah Limo (Klik 3x cepat untuk buka panel Penjual) -->
+      <button
+        type="button"
+        onclick="klikLogoPenjual()"
+        title="Toko Berkah Limo"
+        class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-emerald-500 p-0.5 shadow-md shrink-0 flex items-center justify-center active:scale-95 transition cursor-pointer"
+      >
+        <div class="w-full h-full rounded-[10px] bg-[#064E3B] flex items-center justify-center text-amber-300 font-extrabold text-sm tracking-tight">
+          TBL
+        </div>
+      </button>
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-extrabold text-white leading-tight truncate">
+          Toko Berkah Limo
+        </h1>
+        <p class="text-[11px] font-semibold text-amber-200 truncate">
+          Pasar Warga Depok • Katalog &amp; CS AI
+        </p>
       </div>
+    </div>
+
+    <!-- Tombol Ikon Keranjang Kuning Sejajar di Kanan -->
+    <button
+      type="button"
+      onclick="bukaModalKeranjang()"
+      aria-label="Buka Keranjang Belanja"
+      class="relative shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-900 shadow-md transition active:scale-95"
+    >
+      <span class="text-lg">🛒</span>
+      <span
+        id="headerCartBadge"
+        class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow"
+      >0</span>
+    </button>
+  </div>
+
+  <!-- Lokasi Kecamatan Limo & Jam Buka (Ringkas) -->
+  <div class="mt-2.5 pt-2 border-t border-white/20 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs text-emerald-50 font-semibold">
+    <a
+      href="https://www.google.com/maps/search/?api=1&query=Kecamatan+Limo,+Kota+Depok,+Jawa+Barat"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1 hover:text-amber-300 hover:underline transition"
+    >
+      <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/>
+      </svg>
+      <span>Kecamatan Limo, Kota Depok</span>
+    </a>
+    <span class="text-emerald-100/90">• Buka 08.00 – 20.00 WIB</span>
+  </div>
+</header>
     </header>
 
     <!-- 2. Filter Kategori Produk (Sticky) -->
@@ -2266,6 +2244,21 @@ async function simpanProdukPenjual() {
     document.getElementById("modal-detail-produk").classList.add("hidden");
     document.getElementById("detail-media-wrap").innerHTML = "";
   }
+  let hitungKlikLogo = 0;
+let timerKlikLogo = null;
+function klikLogoPenjual() {
+  hitungKlikLogo++;
+  clearTimeout(timerKlikLogo);
+  timerKlikLogo = setTimeout(() => { hitungKlikLogo = 0; }, 1500);
+  if (hitungKlikLogo >= 3) {
+    hitungKlikLogo = 0;
+    if (typeof bukaAuthModal === "function") {
+      bukaAuthModal();
+    } else {
+      alert("Modal penjual belum ditemukan.");
+    }
+  }
+}
 </script>
 </body>
 </html>
