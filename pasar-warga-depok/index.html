@@ -1646,6 +1646,26 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
   <input
     type="tel"
     id="input-wa-penjual"
+    <div id="boxVerifikasiPenjual" class="rounded-xl border border-amber-200 bg-amber-50 p-2.5 space-y-2">
+  <div class="flex items-center gap-2">
+    <input
+      type="password"
+      id="input-pin-penjual"
+      inputmode="numeric"
+      maxlength="6"
+      placeholder="Masukkan PIN penjual"
+      class="flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-900"
+    />
+    <button
+      type="button"
+      onclick="bukaProdukDenganPin()"
+      class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer"
+    >
+      Buka Produk
+    </button>
+  </div>
+  <p id="status-pin-penjual" class="text-[11px] font-semibold text-amber-900"></p>
+</div>
     value="6283811782111"
     placeholder="Contoh: 6283811782111"
     required
@@ -2292,6 +2312,63 @@ function klikLogoPenjual() {
     } else {
       alert("Modal penjual belum ditemukan.");
     }
+  }
+}
+  window.penjualTerverifikasi = false;
+
+async function bukaProdukDenganPin() {
+  const statusEl = document.getElementById('status-pin-penjual');
+  const waInput = document.getElementById('input-wa-penjual')?.value || '';
+  const pinInput = (document.getElementById('input-pin-penjual')?.value || '').trim();
+  const waNorm = typeof normalisasiWa === 'function'
+    ? normalisasiWa(waInput)
+    : waInput.replace(/\D/g, '').replace(/^0/, '62');
+
+  if (!waNorm || !pinInput) {
+    if (statusEl) statusEl.textContent = 'Isi nomor WA dan PIN terlebih dahulu.';
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = 'Memeriksa PIN...';
+
+  let valid = false;
+
+  // Cek sesi lokal bila cocok
+  try {
+    const localUser = JSON.parse(localStorage.getItem('pw_user') || 'null');
+    if (localUser && normalisasiWa(localUser.phone) === waNorm && String(localUser.pin || '') === pinInput) {
+      valid = true;
+    }
+  } catch (_) {}
+
+  // Cek ke Supabase tabel pasar_warga_users
+  if (!valid && typeof getSbConfig === 'function') {
+    const sb = getSbConfig();
+    if (sb && sb.url && sb.key) {
+      const url = `${sb.url}/rest/v1/pasar_warga_users?phone=eq.${encodeURIComponent(waNorm)}&select=phone,pin,role`;
+      const res = await fetch(url, {
+        headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` }
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        const akun = Array.isArray(rows) ? rows[0] : null;
+        if (akun && String(akun.pin || '') === pinInput) {
+          valid = true;
+        }
+      }
+    }
+  }
+
+  if (!valid) {
+    window.penjualTerverifikasi = false;
+    if (statusEl) statusEl.textContent = 'PIN salah atau nomor WA belum terdaftar.';
+    return;
+  }
+
+  window.penjualTerverifikasi = true;
+  if (statusEl) statusEl.textContent = 'Terverifikasi. Menampilkan produk Anda...';
+  if (typeof renderDaftarProdukSaya === 'function') {
+    renderDaftarProdukSaya(false);
   }
 }
 </script>
