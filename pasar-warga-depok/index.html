@@ -1373,21 +1373,30 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
       let kartuProdukHTML = "";
       if (produkTerkait.length > 0) {
         kartuProdukHTML = `<div class="mt-2.5 space-y-2">` + produkTerkait.map((p) => `
-          <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 flex items-center justify-between gap-2">
-            <div class="min-w-0 flex items-center gap-2">
-              <span class="text-lg shrink-0">${p.ikon}</span>
-              <div class="min-w-0">
-                <div class="text-[11px] sm:text-xs font-bold text-gray-900 truncate">${p.nama}</div>
-                <div class="text-[11px] font-extrabold text-[#047857]">${formatRupiah(p.harga)}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onclick="tambahDariChatCS(${p.id}, this)"
-              class="shrink-0 px-2.5 py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white font-extrabold text-[11px] rounded-lg transition-all active:scale-95"
-            >+ Tambah</button>
-          </div>
-        `).join("") + `</div>`;
+        kartuProdukHTML = `<div class="mt-2.5 space-y-2">` + produkTerkait.map((p) => {
+  const mediaCS = p.foto_url
+    ? (p.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(p.foto_url))
+      ? `<video src="${p.foto_url}" class="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0 bg-black" muted loop playsinline autoplay></video>`
+      : `<img src="${p.foto_url}" alt="${p.nama}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0" />
+         <span class="hidden w-10 h-10 rounded-lg border items-center justify-center text-lg shrink-0 ${p.warnaBg}">${p.ikon}</span>`
+    : `<span class="w-10 h-10 rounded-lg border flex items-center justify-center text-lg shrink-0 ${p.warnaBg}">${p.ikon}</span>`;
+
+  return `
+    <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 flex items-center justify-between gap-2">
+      <div class="min-w-0 flex items-center gap-2">
+        ${mediaCS}
+        <div class="min-w-0">
+          <div class="text-[11px] sm:text-xs font-bold text-gray-900 truncate">${p.nama}</div>
+          <div class="text-[11px] font-extrabold text-[#047857]">${formatRupiah(p.harga)}</div>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="tambahDariChatCS(${p.id}, this)"
+        class="shrink-0 px-2.5 py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white font-extrabold text-[11px] rounded-lg"
+      >+ Tambah</button>
+    </div>`;
+}).join("") + `</div>`;
       }
 
       div.innerHTML = `
@@ -1513,7 +1522,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
       const q = inputAsli.toLowerCase();
 
       if (q.includes("daftar harga") || q.includes("semua produk") || q.includes("menu") || q.includes("katalog")) {
-        const listHTML = produkList.map((p) => `• ${mediaCS} <b>${p.nama}</b> — ${formatRupiah(p.harga)} (Stok: ${p.stok})`).join("<br>");
+        const listHTML = produkList.map((p) => `• ${p.ikon}  <b>${p.nama}</b> — ${formatRupiah(p.harga)} (Stok: ${p.stok})`).join("<br>");
         return { pesan: `Daftar produk aktif di <b>Toko Berkah Limo</b>:<br><br>${listHTML}`, produk: produkList };
       }
 
