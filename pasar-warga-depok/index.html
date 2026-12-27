@@ -1052,7 +1052,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
 
         const mediaHTML = p.foto_url
   ? (p.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(p.foto_url))
-    ? `<video src="${p.foto_url}" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 shrink-0 bg-black" muted loop playsinline autoplay></video>`
+    ? `<video src="${p.foto_url}" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 shrink-0 bg-black pointer-events-none" muted loop playsinline autoplay disablePictureInPicture></video>`
     : `<img src="${p.foto_url}" alt="${p.nama}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 shrink-0" />
        <div class="hidden w-20 h-20 rounded-2xl border items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`
   : `<div class="w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`;
@@ -1376,7 +1376,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         kartuProdukHTML = `<div class="mt-2.5 space-y-2">` + produkTerkait.map((p) => {
   const mediaCS = p.foto_url
     ? (p.media_type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(p.foto_url))
-      ? `<video src="${p.foto_url}" class="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0 bg-black" muted loop playsinline autoplay></video>`
+      ? `<video src="${p.foto_url}" class="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0 bg-black pointer-events-none" muted loop playsinline autoplay disablePictureInPicture></video>`
       : `<img src="${p.foto_url}" alt="${p.nama}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0" />
          <span class="hidden w-10 h-10 rounded-lg border items-center justify-center text-lg shrink-0 ${p.warnaBg}">${p.ikon}</span>`
     : `<span class="w-10 h-10 rounded-lg border flex items-center justify-center text-lg shrink-0 ${p.warnaBg}">${p.ikon}</span>`;
