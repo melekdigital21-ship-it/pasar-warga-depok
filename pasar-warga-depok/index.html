@@ -667,7 +667,21 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         warnaBg: "bg-emerald-50 border-emerald-200"
       },
       {
-       
+        id: 2,
+        nama: "Galantin Solo Kembang Turi",
+        kategori: "Kuliner",
+        harga: 25000,
+        stok: 15,
+        toko: "Warung Kembang Turi",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Galantin daging lembut khas Solo lengkap dengan saus segar & sayuran.",
+        bahan: "daging ayam/sapi pilihan, bumbu rempah khas Solo, saus tomat gurih, sayuran segar",
+        manfaat: "lauk praktis siap santap untuk keluarga, kaya protein tanpa MSG berlebih",
+        ikon: "🍽️",
+        warnaBg: "bg-orange-50 border-orange-200"
+      },
+      {
         id: 3,
         nama: "Minuman Herbal Mirami",
         kategori: "Herbal",
@@ -683,7 +697,21 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         warnaBg: "bg-amber-50 border-amber-200"
       },
       {
-       
+        id: 4,
+        nama: "Sambal Bu Marni",
+        kategori: "Kuliner",
+        harga: 20000,
+        stok: 18,
+        toko: "Dapur Bu Marni",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Sambal rumahan pedas gurih siap santap tanpa pengawet.",
+        bahan: "cabai rawit merah segar, bawang merah, bawang putih, minyak nabati",
+        manfaat: "praktis jadi lauk pendamping nasi hangat, rasa rumahan pedas mantap",
+        ikon: "🌶️",
+        warnaBg: "bg-red-50 border-red-200"
+      },
+      {
         id: 5,
         nama: "Lemon Cuy",
         kategori: "Minuman",
@@ -696,7 +724,22 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         bahan: "perasan lemon segar pilihan, air mineral, gula murni",
         manfaat: "segarkan tenggorokan, kaya vitamin C, cocok diminum dingin",
         ikon: "🍋",
-       warnabg: "bg-yellow-50 border-yellow-200",
+        warnaBg: "bg-yellow-50 border-yellow-200"
+      },
+      {
+        id: 6,
+        nama: "Bubur Sumsum Homemade",
+        kategori: "Kuliner",
+        harga: 12000,
+        stok: 12,
+        toko: "Dapur Berkah Limo",
+        kecamatan: "Limo",
+        wa: "6283811782111",
+        deskripsi: "Bubur sumsum lembut gurih dengan kinca gula merah wangi.",
+        bahan: "tepung beras murni, santan kelapa segar, daun pandan, kinca gula merah asli",
+        manfaat: "tekstur lembut gurih manis pas, cocok untuk sarapan atau takjil",
+        ikon: "🥣",
+        warnaBg: "bg-orange-50 border-orange-200"
       }
     ];
 
@@ -2501,50 +2544,38 @@ function resetModeEditProduk() {
     }
 
     const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
-    let payloadPatch = { ...payload };
-    delete payloadPatch.foto_url;
+    let res = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify(payload)
+    });
 
-    const kirimPatch = (bodyObj) =>
-      fetch(endpoint, {
-        method: 'PATCH',
-        headers: {
-          apikey: sb.key,
-          Authorization: `Bearer ${sb.key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation'
-        },
-        body: JSON.stringify(bodyObj)
-      });
-
-    let res = await kirimPatch(payloadPatch);
-    let errText = '';
-
+    // Fallback jika nama kolom stok di tabel adalah `stock` bukan `stok`
     if (!res.ok) {
-      errText = await res.text();
-
-      // Fallback nama kolom stok -> stock
-      if (/stok/i.test(errText) && 'stok' in payloadPatch) {
-        payloadPatch = { ...payloadPatch, stock: payloadPatch.stok };
-        delete payloadPatch.stok;
-        res = await kirimPatch(payloadPatch);
-        errText = res.ok ? '' : await res.text();
+      const errText = await res.text();
+      if (/stok/i.test(errText)) {
+        const fallbackPayload = { ...payload, stock: payload.stok };
+        delete fallbackPayload.stok;
+        res = await fetch(endpoint, {
+          method: 'PATCH',
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify(fallbackPayload)
+        });
       }
-
-      // Fallback PGRST204: buang kolom yang tidak ada di schema cache lalu retry
-      for (let i = 0; i < 4 && !res.ok; i++) {
-        const match = errText.match(/Could not find the '([^']+)' column/);
-        if (!match) break;
-        const badCol = match[1];
-        if (!(badCol in payloadPatch)) break;
-        delete payloadPatch[badCol];
-        res = await kirimPatch(payloadPatch);
-        errText = res.ok ? '' : await res.text();
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(msg || `HTTP ${res.status}`);
       }
-    }
-
-    if (!res.ok) {
-      throw new Error(errText || `HTTP ${res.status}`);
-    }
     }
 
     const updatedRows = await res.json();
@@ -2583,59 +2614,6 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', updateProdukDariForm);
   }
 });
-  (function aktifkanAksesPenjual3Klik() {
-  let klikCount = 0;
-  let timerKlik = null;
-
-  function bukaFormPenjualAman() {
-    const modal = document.getElementById('authModal');
-    if (modal) modal.classList.remove('hidden');
-
-    if (typeof tampilkanStep === 'function') {
-      try {
-        tampilkanStep('stepFormPenjual', 'Tambah Produk Baru');
-        return;
-      } catch (_) {}
-    }
-
-    const stepForm = document.getElementById('stepFormPenjual');
-    if (stepForm) stepForm.classList.remove('hidden');
-  }
-
-  document.addEventListener('click', (e) => {
-    const target = e.target.closest('#logoTbl, [data-tbl-logo], .logo-tbl');
-    const isLogoText =
-      !target &&
-      e.target &&
-      typeof e.target.textContent === 'string' &&
-      e.target.textContent.trim() === 'TBL';
-
-    if (!target && !isLogoText) return;
-
-    klikCount += 1;
-    clearTimeout(timerKlik);
-    timerKlik = setTimeout(() => {
-      klikCount = 0;
-    }, 700);
-
-    if (klikCount >= 3) {
-      klikCount = 0;
-      clearTimeout(timerKlik);
-      bukaFormPenjualAman();
-    }
-  });
-
-  // Fallback darurat dari Console jika perlu: window.bukaFormPenjualAman = bukaFormPenjualAman;
-  window.bukaFormPenjualAman = bukaFormPenjualAman;
-})();
-  window.klikLogoPenjual = window.klikLogoPenjual || function () {
-  if (typeof window.bukaFormPenjualAman === 'function') {
-    window.bukaFormPenjualAman();
-    return;
-  }
-  document.getElementById('authModal')?.classList.remove('hidden');
-  document.getElementById('stepFormPenjual')?.classList.remove('hidden');
-};
 </script>
 </body>
 </html>
