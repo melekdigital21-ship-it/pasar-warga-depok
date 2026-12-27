@@ -2628,6 +2628,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // Fallback darurat dari Console jika perlu: window.bukaFormPenjualAman = bukaFormPenjualAman;
   window.bukaFormPenjualAman = bukaFormPenjualAman;
 })();
+  window.klikLogoPenjual = window.klikLogoPenjual || function () {
+  if (typeof window.bukaFormPenjualAman === 'function') {
+    window.bukaFormPenjualAman();
+    return;
+  }
+  document.getElementById('authModal')?.classList.remove('hidden');
+  document.getElementById('stepFormPenjual')?.classList.remove('hidden');
+};
 </script>
 </body>
 </html>
