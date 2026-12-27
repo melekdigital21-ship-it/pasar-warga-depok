@@ -2042,7 +2042,28 @@ async function simpanProfilPembeli() {
     alert('Gagal menyimpan profil: ' + err.message);
   }
 }
+async function patchProdukAman(endpoint, sbKey, payload) {
+  const res = await fetch(endpoint, {
+    method: 'PATCH',
+    headers: {
+      apikey: sbKey,
+      Authorization: `Bearer ${sbKey}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation'
+    },
+    body: JSON.stringify(payload)
+  });
 
+  const text = await res.text().catch(() => '');
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch (_) {
+    json = null;
+  }
+
+  return { ok: res.ok, status: res.status, text, json };
+}
 async function simpanProdukPenjual() {
   const sb = getSbConfig();
   if (!sb) return;
@@ -2118,30 +2139,18 @@ async function simpanProdukPenjual() {
     }
 
     // 3. Simpan produk ke tabel aktif 'products'
-    const res = await fetch(endpoint, {
-  method: 'PATCH',
-  headers: {
-    apikey: sbKey,
-    Authorization: `Bearer ${sbKey}`,
-    'Content-Type': 'application/json',
-    Prefer: 'return=representation'
-  },
-  body: JSON.stringify(payload)
-});
-
-const resText = await res.clone().text().catch(() => '');
-let resData = null;
-try {
-  resData = resText ? JSON.parse(resText) : null;
-} catch (_) {
-  resData = null;
+  let hasilPatch = await patchProdukAman(endpoint, sbKey, payload);
+if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payload) {
+  const payloadStock = { ...payload, stock: payload.stok };
+  delete payloadStock.stok;
+  hasilPatch = await patchProdukAman(endpoint, sbKey, payloadStock);
 }
-
-if (!res.ok) {
+    
+if (!hasilPatch.ok) {
   const detail =
-    (resData && (resData.message || resData.error_description || resData.hint)) ||
-    resText ||
-    `HTTP ${res.status}`;
+    (hasilPatch.json && (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
+    hasilPatch.text ||
+    `HTTP ${hasilPatch.status}`;
   throw new Error(detail);
 }
 
