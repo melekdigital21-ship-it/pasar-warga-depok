@@ -667,21 +667,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         warnaBg: "bg-emerald-50 border-emerald-200"
       },
       {
-        id: 2,
-        nama: "Galantin Solo Kembang Turi",
-        kategori: "Kuliner",
-        harga: 25000,
-        stok: 15,
-        toko: "Warung Kembang Turi",
-        kecamatan: "Limo",
-        wa: "6283811782111",
-        deskripsi: "Galantin daging lembut khas Solo lengkap dengan saus segar & sayuran.",
-        bahan: "daging ayam/sapi pilihan, bumbu rempah khas Solo, saus tomat gurih, sayuran segar",
-        manfaat: "lauk praktis siap santap untuk keluarga, kaya protein tanpa MSG berlebih",
-        ikon: "🍽️",
-        warnaBg: "bg-orange-50 border-orange-200"
-      },
-      {
+       
         id: 3,
         nama: "Minuman Herbal Mirami",
         kategori: "Herbal",
@@ -697,21 +683,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         warnaBg: "bg-amber-50 border-amber-200"
       },
       {
-        id: 4,
-        nama: "Sambal Bu Marni",
-        kategori: "Kuliner",
-        harga: 20000,
-        stok: 18,
-        toko: "Dapur Bu Marni",
-        kecamatan: "Limo",
-        wa: "6283811782111",
-        deskripsi: "Sambal rumahan pedas gurih siap santap tanpa pengawet.",
-        bahan: "cabai rawit merah segar, bawang merah, bawang putih, minyak nabati",
-        manfaat: "praktis jadi lauk pendamping nasi hangat, rasa rumahan pedas mantap",
-        ikon: "🌶️",
-        warnaBg: "bg-red-50 border-red-200"
-      },
-      {
+       
         id: 5,
         nama: "Lemon Cuy",
         kategori: "Minuman",
@@ -725,21 +697,7 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
         manfaat: "segarkan tenggorokan, kaya vitamin C, cocok diminum dingin",
         ikon: "🍋",
         warnaBg: "bg-yellow-50 border-yellow-200"
-      },
-      {
-        id: 6,
-        nama: "Bubur Sumsum Homemade",
-        kategori: "Kuliner",
-        harga: 12000,
-        stok: 12,
-        toko: "Dapur Berkah Limo",
-        kecamatan: "Limo",
-        wa: "6283811782111",
-        deskripsi: "Bubur sumsum lembut gurih dengan kinca gula merah wangi.",
-        bahan: "tepung beras murni, santan kelapa segar, daun pandan, kinca gula merah asli",
-        manfaat: "tekstur lembut gurih manis pas, cocok untuk sarapan atau takjil",
-        ikon: "🥣",
-        warnaBg: "bg-orange-50 border-orange-200"
+     50 border-orange-200"
       }
     ];
 
@@ -2557,25 +2515,31 @@ function resetModeEditProduk() {
 
     // Fallback jika nama kolom stok di tabel adalah `stock` bukan `stok`
     if (!res.ok) {
-      const errText = await res.text();
-      if (/stok/i.test(errText)) {
-        const fallbackPayload = { ...payload, stock: payload.stok };
-        delete fallbackPayload.stok;
-        res = await fetch(endpoint, {
-          method: 'PATCH',
-          headers: {
-            apikey: sb.key,
-            Authorization: `Bearer ${sb.key}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation'
-          },
-          body: JSON.stringify(fallbackPayload)
-        });
-      }
-      if (!res.ok) {
-        const msg = await res.text();
-        throw new Error(msg || `HTTP ${res.status}`);
-      }
+      let errText = '';
+if (!res.ok) {
+  errText = await res.text();
+  if (/stok/i.test(errText)) {
+    const fallbackPayload = { ...payload, stock: payload.stok };
+    delete fallbackPayload.stok;
+    res = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify(fallbackPayload)
+    });
+    if (!res.ok) {
+      errText = await res.text();
+    }
+  }
+}
+
+if (!res.ok) {
+  throw new Error(errText || `HTTP ${res.status}`);
+}
     }
 
     const updatedRows = await res.json();
