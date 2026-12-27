@@ -1644,10 +1644,12 @@ CREATE POLICY "Publik buat order" ON pasar_warga_orders FOR INSERT WITH CHECK (t
   <span id="labelWaPenjual" class="hidden"></span>
   <label class="block text-[11px] font-bold text-emerald-900 mb-1">Nomor WA Penjual (Edit jika perlu) *</label>
   <input
-    type="tel"
-    id="input-wa-penjual"
-    <div id="boxVerifikasiPenjual" class="rounded-xl border border-amber-200 bg-amber-50 p-2.5 space-y-2">
-  <div class="flex items-center gap-2">
+  type="tel"
+  id="input-wa-penjual"
+  placeholder="Contoh: 6283811782111"
+  required
+  class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-950 mb-2"
+/>
     <input
       type="password"
       id="input-pin-penjual"
