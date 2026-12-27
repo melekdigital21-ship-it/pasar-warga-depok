@@ -2583,6 +2583,51 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', updateProdukDariForm);
   }
 });
+  (function aktifkanAksesPenjual3Klik() {
+  let klikCount = 0;
+  let timerKlik = null;
+
+  function bukaFormPenjualAman() {
+    const modal = document.getElementById('authModal');
+    if (modal) modal.classList.remove('hidden');
+
+    if (typeof tampilkanStep === 'function') {
+      try {
+        tampilkanStep('stepFormPenjual', 'Tambah Produk Baru');
+        return;
+      } catch (_) {}
+    }
+
+    const stepForm = document.getElementById('stepFormPenjual');
+    if (stepForm) stepForm.classList.remove('hidden');
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('#logoTbl, [data-tbl-logo], .logo-tbl');
+    const isLogoText =
+      !target &&
+      e.target &&
+      typeof e.target.textContent === 'string' &&
+      e.target.textContent.trim() === 'TBL';
+
+    if (!target && !isLogoText) return;
+
+    klikCount += 1;
+    clearTimeout(timerKlik);
+    timerKlik = setTimeout(() => {
+      klikCount = 0;
+    }, 700);
+
+    if (klikCount >= 3) {
+      klikCount = 0;
+      clearTimeout(timerKlik);
+      bukaFormPenjualAman();
+    }
+  });
+
+  // Fallback darurat dari Console jika perlu: window.bukaFormPenjualAman = bukaFormPenjualAman;
+  window.bukaFormPenjualAman = bukaFormPenjualAman;
+})();
 </script>
 </body>
 </html>
