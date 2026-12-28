@@ -1130,29 +1130,16 @@
       });
     }
 
-    
-      function dapatkanWaPenjualAktif(pertanyaan = "") {
-  const sumber = getProdukAktif();
-  const cocok = cariProdukLengkap(pertanyaan);
-  const q = String(pertanyaan || "").toLowerCase();
-  const q = String(pertanyaan || "").toLowerCase();
-  const isPertanyaanUmum =
-    /ada produk|produk apa|daftar harga|ukuran|katalog|semua produk/i;
+    function dapatkanWaPenjualAktif(pertanyaan = "") {
+      const sumber = getProdukAktif();
+      const cocok = cariProdukLengkap(pertanyaan);
+      let target = cocok[0] || (window.produkAktifId ? sumber.find((p) => String(p.id) === String(window.produkAktifId)) : null) || sumber[0] || null;
+      const wa = normalisasiWa(target?.owner_phone || target?.wa || NOMOR_WA_ADMIN) || NOMOR_WA_ADMIN;
+      const tampilNomor = wa.startsWith("62") ? "0" + wa.slice(2) : wa;
+      const namaToko = target?.nama_toko || target?.toko || "Penjual Toko Berkah Limo";
+      return { wa, tampilNomor, namaToko, produk: target };
+    }
 
-  let target = null;
-  if (!isPertanyaanUmum.test(q)) {
-    target =
-      cocok[0] ||
-      (window.produkAktifId
-        ? sumber.find((p) => String(p.id) === String(window.produkAktifId))
-        : null);
-  }
-
-  let wa = normalisasiWa(target?.owner_phone || NOMOR_WA_ADMIN) || NOMOR_WA_ADMIN;
-  let tampilNomor = wa.startsWith("62") ? "0" + wa.slice(2) : wa;
-  let namaToko = target?.nama_toko || target?.toko || "Admin Toko Berkah Limo";
-  return { wa, tampilNomor, namaToko, produk: target };
-}
     function sinkronkanTombolWaCS(pertanyaan = "") {
       const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
       const waLink = document.getElementById("btnTeruskanWACS");
