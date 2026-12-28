@@ -2634,7 +2634,30 @@ function resetModeEditProduk() {
     }
   }
 }
+unction bukaModalPenjualAman() {
+  const modal =
+    document.getElementById('modalPenjual') ||
+    document.getElementById('authModal') ||
+    document.getElementById('sellerModal') ||
+    document.querySelector('[data-modal="penjual"]');
 
+  if (!modal) {
+    console.warn('Elemen modal penjual tidak ada di DOM.');
+    return;
+  }
+
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+
+  const stepForm =
+    document.getElementById('stepFormPenjual') ||
+    document.getElementById('formPenjualWrap') ||
+    modal.querySelector('[data-step="penjual"]');
+  if (stepForm) {
+    stepForm.classList.remove('hidden');
+    stepForm.style.display = 'block';
+  }
+}
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('btnSimpanProduk');
   if (btn) {
