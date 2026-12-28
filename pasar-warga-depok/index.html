@@ -2144,46 +2144,86 @@ async function simpanProdukPenjual() {
       }
     }
 
-   // 3. Simpan produk ke tabel aktif 'products'
-let payloadAktif = { ...payload };
-let hasilPatch = await patchProdukAman(endpoint, sbKey, payloadAktif);
+  // 3. Simpan produk ke tabel aktif 'products'
+    const idEdit = window.idProdukDiedit || window.produkAktifId;
+    const payload = {
+      owner_phone: waPenjual || tempPhone,
+      owner_name: namaPemilik,
+      nama_toko: namaToko,
+      name: namaProduk,
+      category: kategori,
+      price: harga,
+      stok: stok,
+      bahan_baku: bahan,
+      keunggulan: keunggulan,
+      nomor_halal: halal,
+      nomor_haki_merk: haki,
+      kecamatan: kecamatan,
+      alamat_lengkap: alamat
+    };
+    if (imageUrl) {
+      payload.foto_url = imageUrl;
+    } else if (window.urlMediaLama) {
+      payload.foto_url = window.urlMediaLama;
+    }
 
-// Fallback 1: jika skema memakai 'stock' bukan 'stok'
-if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payloadAktif) {
-  const payloadStock = { ...payloadAktif, stock: payloadAktif.stok };
-  delete payloadStock.stok;
-  payloadAktif = payloadStock;
-  hasilPatch = await patchProdukAman(endpoint, sbKey, payloadAktif);
-}
+    if (idEdit) {
+      const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
+      let payloadAktif = { ...payload };
+      let hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
 
-// Fallback 2: buang kolom yang tidak ada di schema cache (PGRST204)
-for (let i = 0; i < 5 && !hasilPatch.ok; i++) {
-  const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
-  if (!match) break;
-  const badCol = match[1];
-  if (!(badCol in payloadAktif)) break;
-  delete payloadAktif[badCol];
-  hasilPatch = await patchProdukAman(endpoint, sbKey, payloadAktif);
-}
+      // Fallback 1: jika kolom stok di Supabase bernama 'stock'
+      if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payloadAktif) {
+        const payloadStock = { ...payloadAktif, stock: payloadAktif.stok };
+        delete payloadStock.stok;
+        payloadAktif = payloadStock;
+        hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
+      }
 
-if (!hasilPatch.ok) {
-  const detail =
-    (hasilPatch.json &&
-      (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
-    hasilPatch.text ||
-    `HTTP ${hasilPatch.status}`;
-  throw new Error(detail);
-}
+      // Fallback 2: buang kolom yang tidak ada di schema cache (PGRST204)
+      for (let i = 0; i < 5 && !hasilPatch.ok; i++) {
+        const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
+        if (!match) break;
+        const badCol = match[1];
+        if (!(badCol in payloadAktif)) break;
+        delete payloadAktif[badCol];
+        hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
+      }
 
-alert('Produk berhasil diperbarui!');
-tutupAuthModal();
-location.reload();
-} catch (err) {
-  alert('Error: ' + (err && err.message ? err.message : String(err)));
-} finally {
-  if (btn) {
-    btn.disabled = false;
-    btn.textContent = '💾 Simpan & Tayangkan Produk';
+      if (!hasilPatch.ok) {
+        const detail =
+          (hasilPatch.json &&
+            (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
+          hasilPatch.text ||
+          `HTTP ${hasilPatch.status}`;
+        throw new Error(detail);
+      }
+      alert('Produk berhasil diperbarui!');
+    } else {
+      const resInsert = await fetch(`${sb.url}/rest/v1/products`, {
+        method: 'POST',
+        headers: {
+          apikey: sb.key,
+          Authorization: `Bearer ${sb.key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify(payload)
+      });
+      const textInsert = await resInsert.text().catch(() => '');
+      if (!resInsert.ok) throw new Error(textInsert || `HTTP ${resInsert.status}`);
+      alert('Produk berhasil ditambahkan!');
+    }
+
+    tutupAuthModal();
+    location.reload();
+  } catch (err) {
+    alert('Error: ' + (err && err.message ? err.message : String(err)));
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '💾 Simpan & Tayangkan Produk';
+    }
   }
 }
     async function simpanPinBaru() {
@@ -2570,49 +2610,48 @@ function resetModeEditProduk() {
     if (!sb || !sb.url || !sb.key) {
       throw new Error('Konfigurasi Supabase tidak ditemukan.');
     }
-
-    const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
-    let res = await fetch(endpoint, {
-      method: 'PATCH',
-      headers: {
-        apikey: sb.key,
-        Authorization: `Bearer ${sb.key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation'
-      },
-      body: JSON.stringify(payload)
-    });
-
-    // Fallback jika nama kolom stok di tabel adalah `stock` bukan `stok`
-    if (!res.ok) {
-      const errText = await res.text();
-      if (/stok/i.test(errText)) {
-        const fallbackPayload = { ...payload, stock: payload.stok };
-        delete fallbackPayload.stok;
-        res = await fetch(endpoint, {
-          method: 'PATCH',
-          headers: {
-            apikey: sb.key,
-            Authorization: `Bearer ${sb.key}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation'
-          },
-          body: JSON.stringify(fallbackPayload)
-        });
-      }
-      if (!res.ok) {
-        const msg = await res.text();
-        throw new Error(msg || `HTTP ${res.status}`);
-      }
+try {
+    const sb = typeof getSbConfig === 'function' ? getSbConfig() : null;
+    if (!sb || !sb.url || !sb.key) {
+      throw new Error('Konfigurasi Supabase tidak ditemukan.');
     }
 
-    const updatedRows = await res.json();
-    const row = Array.isArray(updatedRows) ? updatedRows[0] : null;
+    const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
+    let payloadAktif = { ...payload };
+    let hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
 
+    // Fallback 1: kolom 'stok' vs 'stock'
+    if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payloadAktif) {
+      const fallbackPayload = { ...payloadAktif, stock: payloadAktif.stok };
+      delete fallbackPayload.stok;
+      payloadAktif = fallbackPayload;
+      hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
+    }
+
+    // Fallback 2: buang kolom yang tidak ada di schema Supabase (PGRST204)
+    for (let i = 0; i < 5 && !hasilPatch.ok; i++) {
+      const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
+      if (!match) break;
+      const badCol = match[1];
+      if (!(badCol in payloadAktif)) break;
+      delete payloadAktif[badCol];
+      hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
+    }
+
+    if (!hasilPatch.ok) {
+      const detail =
+        (hasilPatch.json &&
+          (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
+        hasilPatch.text ||
+        `HTTP ${hasilPatch.status}`;
+      throw new Error(detail);
+    }
+
+    const row = Array.isArray(hasilPatch.rows) ? hasilPatch.rows[0] : null;
     const sumber = typeof getSumberProdukAman === 'function' ? getSumberProdukAman() : [];
     const idx = sumber.findIndex((x) => String(x.id) === String(idEdit));
     if (idx !== -1) {
-      sumber[idx] = { ...sumber[idx], ...payload, ...(row || {}) };
+      sumber[idx] = { ...sumber[idx], ...payloadAktif, ...(row || {}) };
     }
     if (typeof produkList !== 'undefined') {
       window.produkList = sumber;
@@ -2633,8 +2672,7 @@ function resetModeEditProduk() {
       btn.textContent = labelAsli;
     }
   }
-}
-unction bukaModalPenjualAman() {
+function bukaModalPenjualAman() {
   const modal =
     document.getElementById('modalPenjual') ||
     document.getElementById('authModal') ||
