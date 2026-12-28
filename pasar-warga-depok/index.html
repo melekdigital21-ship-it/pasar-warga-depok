@@ -164,10 +164,12 @@
         </div>
         <div class="bg-slate-900 text-slate-100 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">RLS Policy SQL (Jika PATCH/DELETE Kosong)</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">SQL Kolom Ukuran/Berat &amp; RLS</span>
             <button type="button" onclick="salinSQLSupabase()" id="btnSalinSQL" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">📋 Salin SQL</button>
           </div>
-          <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">DROP POLICY IF EXISTS "Publik update produk" ON public.products;
+          <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">ALTER TABLE public.products ADD COLUMN IF NOT EXISTS berat_isi text;
+
+DROP POLICY IF EXISTS "Publik update produk" ON public.products;
 CREATE POLICY "Publik update produk"
 ON public.products FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
 
@@ -175,35 +177,52 @@ DROP POLICY IF EXISTS "Publik hapus produk" ON public.products;
 CREATE POLICY "Publik hapus produk"
 ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         </div>
-        <p id="notifSupabaseModal" class="hidden text-xs font-semibold rounded-xl px-3 py-2 border text-center"></p>
       </div>
     </div>
   </div>
 
-  <!-- 7. Modal CS -->
+  <!-- 7. Modal CS Pintar (Gemini AI + Katalog Live) -->
   <div id="modalCS" class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4" onclick="tutupModalDiLuar(event, 'modalCS')">
-    <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl h-[86vh] sm:h-[620px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
+    <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl h-[86vh] sm:h-[640px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
       <div class="bg-gradient-to-r from-[#059669] to-[#047857] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-full bg-white text-[#059669] flex items-center justify-center text-xl shadow-sm shrink-0">🤖</div>
           <div class="min-w-0">
             <h2 class="text-sm sm:text-base font-extrabold leading-tight truncate">CS Pintar — Toko Berkah Limo</h2>
             <p class="text-[11px] text-emerald-100 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-[#FDE047] inline-block shrink-0"></span>
-              <span id="csStatusLabel" class="truncate">Siap Bantu</span>
+              <span id="csStatusDot" class="w-2 h-2 rounded-full bg-[#FDE047] inline-block shrink-0"></span>
+              <span id="csStatusLabel" class="truncate">Siap Bantu (Katalog Live)</span>
             </p>
           </div>
         </div>
-        <button type="button" onclick="tutupModal('modalCS')" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xl font-bold shrink-0">&times;</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="togglePanelGeminiKey()" title="Atur API Key Gemini" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-base font-bold">⚙️</button>
+          <button type="button" onclick="tutupModal('modalCS')" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xl font-bold">&times;</button>
+        </div>
       </div>
+
+      <!-- Panel Pengaturan API Key Gemini -->
+      <div id="panelGeminiKey" class="hidden bg-emerald-50 border-b border-emerald-200 px-3.5 py-2.5 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between">
+          <label for="inputGeminiApiKey" class="text-[11px] font-extrabold text-emerald-950">Gemini API Key (AI Studio)</label>
+          <span id="badgeStatusGeminiKey" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Belum diset</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input type="password" id="inputGeminiApiKey" placeholder="AIzaSy..." class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg font-mono">
+          <button type="button" onclick="simpanGeminiApiKey()" class="px-3 py-1.5 bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold rounded-lg">Simpan</button>
+          <button type="button" onclick="hapusGeminiApiKey()" class="px-2.5 py-1.5 bg-white border border-gray-300 text-gray-700 text-xs font-bold rounded-lg">Hapus</button>
+        </div>
+        <p class="text-[10px] text-emerald-800">Tersimpan di browser ini. Tanpa key pun CS tetap bisa menjawab berdasarkan katalog produk.</p>
+      </div>
+
       <div id="csChatBody" class="flex-1 overflow-y-auto bg-[#FFFDF5] p-4 space-y-3"></div>
       <div class="bg-white border-t border-gray-100 px-3 pt-2.5 pb-2 shrink-0">
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="csQuickChips"></div>
       </div>
       <div class="bg-white px-3 pb-3 pt-1 border-t border-gray-100 space-y-2 shrink-0">
         <form onsubmit="event.preventDefault(); kirimPesanCS();" class="flex items-center gap-2">
-          <input type="text" id="csInput" placeholder="Ketik pertanyaan..." autocomplete="off" class="flex-1 px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl">
-          <button type="submit" class="px-4 py-2.5 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shrink-0">Kirim</button>
+          <input type="text" id="csInput" placeholder="Tanya harga, ukuran/berat, manfaat, ongkir..." autocomplete="off" class="flex-1 px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl">
+          <button type="submit" id="btnKirimCS" class="px-4 py-2.5 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shrink-0">Kirim</button>
         </form>
         <a id="btnTeruskanWACS" href="https://wa.me/6283811782111" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 bg-[#FFF7ED] hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5">
           <span>💬</span><span>Teruskan ke WA Admin (0838-1178-2111)</span>
@@ -366,6 +385,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
             <div><label class="block text-xs font-semibold mb-1">Nama Toko *</label><input id="pNamaToko" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
           </div>
           <div><label class="block text-xs font-semibold mb-1">Nama Produk *</label><input id="pNamaProduk" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs font-semibold mb-1">Kategori *</label>
@@ -384,11 +404,17 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
                 <option value="Lainnya">Lainnya</option>
               </select>
             </div>
-            <div class="space-y-1.5">
-              <div><label class="block text-xs font-semibold mb-1">Harga (Rp) *</label><input id="pHarga" type="number" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
-              <div><label class="block text-[11px] font-bold mb-1">Stok Produk *</label><input type="number" id="input-stok-produk" min="0" step="1" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold"></div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Ukuran / Berat / Isi</label>
+              <input id="pBeratIsi" type="text" placeholder="Contoh: 450 ml / 500 gr / 12 pcs" class="w-full border rounded-lg px-2.5 py-2 text-sm">
             </div>
           </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold mb-1">Harga (Rp) *</label><input id="pHarga" type="number" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
+            <div><label class="block text-xs font-semibold mb-1">Stok Produk *</label><input type="number" id="input-stok-produk" min="0" step="1" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"></div>
+          </div>
+
           <div><label class="block text-xs font-semibold mb-1">Bahan *</label><textarea id="pBahan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
           <div><label class="block text-xs font-semibold mb-1">Keunggulan *</label><textarea id="pKeunggulan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
           <div class="grid grid-cols-2 gap-2">
@@ -439,8 +465,11 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         <div id="detail-media-wrap" class="w-full max-h-[45vh] flex items-center justify-center bg-gray-900 overflow-hidden"></div>
       </div>
       <div class="p-5 overflow-y-auto space-y-3 flex-1">
-        <div class="flex items-center justify-between gap-2">
-          <span id="detail-kategori" class="text-[11px] font-bold uppercase text-[#047857] bg-emerald-50 px-2.5 py-1 rounded-full"></span>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="detail-kategori" class="text-[11px] font-bold uppercase text-[#047857] bg-emerald-50 px-2.5 py-1 rounded-full"></span>
+            <span id="detail-berat" class="hidden text-[11px] font-extrabold text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full"></span>
+          </div>
           <span id="detail-stok" class="text-xs font-bold text-gray-500"></span>
         </div>
         <h3 id="detail-nama" class="text-lg font-extrabold text-gray-900"></h3>
@@ -463,6 +492,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     const NOMOR_WA_ADMIN = "6283811782111";
     const SB_URL_KEY = "pwd_supabase_url_v1";
     const SB_ANON_KEY = "pwd_supabase_anon_key_v1";
+    const GEMINI_KEY_STORAGE = "pwd_gemini_api_key_v1";
     const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
 
@@ -484,7 +514,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     let kategoriAktif = "Semua";
 
     const defaultProdukLokal = [
-      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan & Sabun Organik", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
+      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan & Sabun Organik", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
     ];
 
     let produkList = [...defaultProdukLokal];
@@ -493,6 +523,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     let keranjang = {};
     let teksPesanWATerakhir = "";
     let csSudahDisapa = false;
+    let riwayatChatCS = [];
     let tempPhone = "";
     let tempPin = "";
     let currentMap, currentMarker;
@@ -502,13 +533,16 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     window.produkAktifId = null;
     window.urlMediaLama = "";
 
-    const daftarChipCS = ["Daftar harga", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
+    const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
 
     function getSbConfig() {
       return {
         url: (localStorage.getItem(SB_URL_KEY) || DEFAULT_SB_URL).replace(/\/+$/, ""),
         key: localStorage.getItem(SB_ANON_KEY) || DEFAULT_SB_KEY
       };
+    }
+    function getGeminiApiKey() {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || window.GEMINI_API_KEY || "").trim();
     }
     function normalisasiWa(no) {
       let clean = String(no || "").replace(/\D/g, "");
@@ -572,17 +606,32 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       if (text) text.textContent = ket || (terhubung ? "Terhubung Supabase Live" : "Mode Lokal");
     }
 
-    async function patchProdukAman(endpoint, sbKey, payload) {
-      const res = await fetch(endpoint, {
-        method: "PATCH",
-        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, "Content-Type": "application/json", Prefer: "return=representation" },
-        body: JSON.stringify(payload)
-      });
-      const text = await res.text().catch(() => "");
-      let json = null;
-      try { json = text ? JSON.parse(text) : null; } catch (_) { json = null; }
-      const rows = Array.isArray(json) ? json : [];
-      return { ok: res.ok, status: res.status, text, json, rows };
+    async function kirimWriteProdukAman(endpoint, method, sbKey, payload) {
+      let payloadAktif = { ...payload };
+      for (let i = 0; i < 10; i++) {
+        const res = await fetch(endpoint, {
+          method,
+          headers: {
+            apikey: sbKey,
+            Authorization: `Bearer ${sbKey}`,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify(payloadAktif)
+        });
+        const text = await res.text().catch(() => "");
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (_) { json = null; }
+        const rows = Array.isArray(json) ? json : [];
+        if (res.ok) return { ok: true, status: res.status, text, json, rows };
+        const match = text.match(/Could not find the '([^']+)' column/i);
+        if (match && (match[1] in payloadAktif)) {
+          delete payloadAktif[match[1]];
+          continue;
+        }
+        return { ok: false, status: res.status, text, json, rows };
+      }
+      return { ok: false, status: 400, text: "Gagal menyesuaikan kolom skema.", json: null, rows: [] };
     }
 
     async function muatProdukDariSupabase(url, key, showBanner = false) {
@@ -606,10 +655,12 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
           const style = pilihIkonKategori(kategoriFix);
           const rawStok = item.stock !== undefined && item.stock !== null ? item.stock : item.stok;
           const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
+          const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
           return {
             id: item.id,
             nama: item.name || item.nama_produk || "Produk UMKM",
             kategori: kategoriFix,
+            berat_isi: beratFix,
             harga: Number(item.price ?? item.harga) || 0,
             stok: stokFix,
             toko: item.nama_toko || item.store_name || "Toko Berkah Limo",
@@ -655,6 +706,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       const namaToko = document.getElementById("pNamaToko").value.trim();
       const namaProduk = document.getElementById("pNamaProduk").value.trim();
       const kategori = document.getElementById("pKategori").value;
+      const beratIsi = document.getElementById("pBeratIsi").value.trim();
       const harga = parseInt(document.getElementById("pHarga").value, 10) || 0;
       const stok = Math.max(0, parseInt(document.getElementById("input-stok-produk")?.value, 10) || 0);
       const bahan = document.getElementById("pBahan").value.trim();
@@ -688,27 +740,29 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         }
 
         const payload = {
-          owner_phone: waPenjual, owner_name: namaPemilik, nama_toko: namaToko,
-          name: namaProduk, category: kategori, price: harga, stok, stock: stok,
-          bahan_baku: bahan, keunggulan, nomor_halal: halal || null, nomor_haki_merk: haki || null,
-          kecamatan, alamat_lengkap: alamat, lat, lng
+          owner_phone: waPenjual,
+          owner_name: namaPemilik,
+          nama_toko: namaToko,
+          name: namaProduk,
+          category: kategori,
+          berat_isi: beratIsi || null,
+          price: harga,
+          stok,
+          stock: stok,
+          bahan_baku: bahan,
+          keunggulan,
+          nomor_halal: halal || null,
+          nomor_haki_merk: haki || null,
+          kecamatan,
+          alamat_lengkap: alamat,
+          lat,
+          lng
         };
         if (imageUrl) payload.foto_url = imageUrl;
 
         if (idEdit) {
           const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
-          let payloadAktif = { ...payload };
-          let hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
-
-          for (let i = 0; i < 8 && !hasilPatch.ok; i++) {
-            const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
-            if (!match) break;
-            const badCol = match[1];
-            if (!(badCol in payloadAktif)) break;
-            delete payloadAktif[badCol];
-            hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
-          }
-
+          const hasilPatch = await kirimWriteProdukAman(endpoint, "PATCH", sb.key, payload);
           if (!hasilPatch.ok) {
             const detail = (hasilPatch.json && (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) || hasilPatch.text || `HTTP ${hasilPatch.status}`;
             throw new Error(detail);
@@ -718,13 +772,12 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
           }
           alert("Produk berhasil diperbarui!");
         } else {
-          const resInsert = await fetch(`${sb.url}/rest/v1/products`, {
-            method: "POST",
-            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": "application/json", Prefer: "return=representation" },
-            body: JSON.stringify(payload)
-          });
-          const textInsert = await resInsert.text().catch(() => "");
-          if (!resInsert.ok) throw new Error(textInsert || `HTTP ${resInsert.status}`);
+          const endpoint = `${sb.url}/rest/v1/products`;
+          const hasilInsert = await kirimWriteProdukAman(endpoint, "POST", sb.key, payload);
+          if (!hasilInsert.ok) {
+            const detail = (hasilInsert.json && (hasilInsert.json.message || hasilInsert.json.error_description || hasilInsert.json.hint)) || hasilInsert.text || `HTTP ${hasilInsert.status}`;
+            throw new Error(detail);
+          }
           alert("Produk berhasil ditambahkan!");
         }
 
@@ -782,7 +835,8 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         const btnHapus = window.penjualTerverifikasi
           ? `<button type="button" onclick="hapusProdukPenjual('${String(p.id)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold text-[11px] cursor-pointer">Hapus</button>`
           : "";
-        return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-emerald-100"><div class="min-w-0"><div class="font-bold text-gray-900 truncate">${escapeHTML(p.nama)}</div><div class="text-[11px] text-gray-600">Stok: ${p.stok ?? 0} • ${formatRupiah(p.harga)}</div></div><div class="flex items-center gap-1.5 shrink-0">${btnEdit}${btnHapus}</div></div>`;
+        const infoUkuran = p.berat_isi ? ` • ${escapeHTML(p.berat_isi)}` : "";
+        return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-emerald-100"><div class="min-w-0"><div class="font-bold text-gray-900 truncate">${escapeHTML(p.nama)}</div><div class="text-[11px] text-gray-600">Stok: ${p.stok ?? 0}${infoUkuran} • ${formatRupiah(p.harga)}</div></div><div class="flex items-center gap-1.5 shrink-0">${btnEdit}${btnHapus}</div></div>`;
       }).join("");
     }
 
@@ -804,6 +858,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       setVal("pNamaToko", p.nama_toko || p.toko || "");
       setVal("pNamaProduk", p.nama || "");
       setVal("pKategori", katDipakai === "Semua" ? "Lainnya" : katDipakai);
+      setVal("pBeratIsi", p.berat_isi || "");
       setVal("pHarga", p.harga ?? 0);
       setVal("input-stok-produk", p.stok ?? 0);
       setVal("pBahan", p.bahan_baku || p.bahan || "");
@@ -915,7 +970,10 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         const media = p.foto_url
           ? `<img src="${p.foto_url}" alt="${escapeHTML(p.nama)}" class="w-20 h-20 rounded-2xl object-cover border shrink-0" />`
           : `<div class="w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`;
-        return `<article class="bg-white rounded-2xl p-3.5 border border-gray-200/80 flex gap-3.5 items-start"><div onclick="bukaDetailProduk(${p.id})" class="cursor-pointer shrink-0">${media}</div><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold uppercase text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-md">${escapeHTML(p.kategori)}</span><span class="text-[10px] font-bold text-gray-500">Stok: <span class="text-gray-800">${p.stok}</span></span></div><h2 onclick="bukaDetailProduk(${p.id})" class="cursor-pointer text-sm sm:text-[15px] font-extrabold text-gray-900 mt-1">${escapeHTML(p.nama)}</h2><div class="mt-1.5 bg-emerald-50/60 border border-emerald-100 rounded-lg px-2 py-1 text-[10px] text-gray-600"><div><b>Bahan:</b> ${escapeHTML(p.bahan)}</div><div><b>Manfaat:</b> ${escapeHTML(p.manfaat)}</div></div><div class="mt-2.5 flex items-center justify-between gap-2"><span class="text-base font-extrabold text-[#047857]">${formatRupiah(p.harga)}</span>${aksi}</div></div></article>`;
+        const badgeBerat = p.berat_isi
+          ? `<span class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">⚖️ ${escapeHTML(p.berat_isi)}</span>`
+          : "";
+        return `<article class="bg-white rounded-2xl p-3.5 border border-gray-200/80 flex gap-3.5 items-start"><div onclick="bukaDetailProduk(${p.id})" class="cursor-pointer shrink-0">${media}</div><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-1.5 flex-wrap"><div class="flex items-center gap-1 flex-wrap"><span class="text-[10px] font-bold uppercase text-[#047857] bg-emerald-50 px-2 py-0.5 rounded-md">${escapeHTML(p.kategori)}</span>${badgeBerat}</div><span class="text-[10px] font-bold text-gray-500">Stok: <span class="text-gray-800">${p.stok}</span></span></div><h2 onclick="bukaDetailProduk(${p.id})" class="cursor-pointer text-sm sm:text-[15px] font-extrabold text-gray-900 mt-1">${escapeHTML(p.nama)}</h2><div class="mt-1.5 bg-emerald-50/60 border border-emerald-100 rounded-lg px-2 py-1 text-[10px] text-gray-600"><div><b>Bahan:</b> ${escapeHTML(p.bahan)}</div><div><b>Manfaat:</b> ${escapeHTML(p.manfaat)}</div></div><div class="mt-2.5 flex items-center justify-between gap-2"><span class="text-base font-extrabold text-[#047857]">${formatRupiah(p.harga)}</span>${aksi}</div></div></article>`;
       }).join("");
     }
 
@@ -935,12 +993,14 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     function bukaModalKeranjang() { renderIsiKeranjang(); hitungTotalCheckout(); const m = document.getElementById("modalKeranjang"); m.classList.remove("hidden"); m.classList.add("flex"); }
     function renderIsiKeranjang() {
       const c = document.getElementById("listItemKeranjang"); const { items } = getRingkasanBelanja();
-      c.innerHTML = items.length ? items.map((i) => `<div class="flex justify-between items-center bg-white p-2.5 rounded-xl border text-xs font-bold"><span>${escapeHTML(i.nama)} (${i.qty}x)</span><span class="text-[#047857]">${formatRupiah(i.total)}</span></div>`).join("") : `<p class="text-xs text-gray-500 text-center py-4">Keranjang masih kosong.</p>`;
+      c.innerHTML = items.length ? items.map((i) => `<div class="flex justify-between items-center bg-white p-2.5 rounded-xl border text-xs font-bold"><span>${escapeHTML(i.nama)}${i.berat_isi ? ` (${escapeHTML(i.berat_isi)})` : ""} (${i.qty}x)</span><span class="text-[#047857]">${formatRupiah(i.total)}</span></div>`).join("") : `<p class="text-xs text-gray-500 text-center py-4">Keranjang masih kosong.</p>`;
     }
     function hitungTotalCheckout() {
       const { subtotal } = getRingkasanBelanja();
       const opt = document.getElementById("kecamatanPembeli").selectedOptions[0];
       const ongkirKec = parseInt(opt.dataset.ongkir, 10) || 10000;
+      const badgeOngkir = document.getElementById("badgeOngkir");
+      if (badgeOngkir && opt.dataset.range) badgeOngkir.textContent = `± ${opt.dataset.range}`;
       const mode = document.querySelector('input[name="pengiriman"]:checked').value;
       const ongkir = mode === "antarwarga" && subtotal > 0 ? ongkirKec : 0;
       document.getElementById("checkoutSubtotal").textContent = formatRupiah(subtotal);
@@ -955,7 +1015,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       const kec = document.getElementById("kecamatanPembeli").value;
       const alamat = document.getElementById("alamatPembeli").value.trim() || "-";
       const bayar = document.querySelector('input[name="pembayaran"]:checked').value;
-      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}`;
+      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}`;
       document.getElementById("teksPratinjauWA").textContent = teksPesanWATerakhir;
       document.getElementById("linkKirimWA").href = `https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
       const m = document.getElementById("modalPratinjauWA"); m.classList.remove("hidden"); m.classList.add("flex");
@@ -964,19 +1024,191 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
+    /* ================= CS PINTAR + GEMINI API ================= */
+    function perbaruiStatusHeaderCS() {
+      const key = getGeminiApiKey();
+      const lbl = document.getElementById("csStatusLabel");
+      const badge = document.getElementById("badgeStatusGeminiKey");
+      const inp = document.getElementById("inputGeminiApiKey");
+      if (inp && key && !inp.value) inp.value = key;
+      if (key) {
+        if (lbl) lbl.textContent = "Gemini AI Aktif • Katalog Live";
+        if (badge) {
+          badge.textContent = "API Key Aktif";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900";
+        }
+      } else {
+        if (lbl) lbl.textContent = "Mode Katalog Lokal (Klik ⚙️ untuk Gemini AI)";
+        if (badge) {
+          badge.textContent = "Belum diset";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900";
+        }
+      }
+    }
+    function togglePanelGeminiKey() {
+      const panel = document.getElementById("panelGeminiKey");
+      if (panel) panel.classList.toggle("hidden");
+      perbaruiStatusHeaderCS();
+    }
+    function simpanGeminiApiKey() {
+      const val = (document.getElementById("inputGeminiApiKey")?.value || "").trim();
+      if (!val) return alert("Masukkan Gemini API Key terlebih dahulu.");
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      perbaruiStatusHeaderCS();
+      tambahBalonBot("API Key Gemini berhasil disimpan! Silakan tanyakan apa saja seputar produk di toko ini.");
+    }
+    function hapusGeminiApiKey() {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      const inp = document.getElementById("inputGeminiApiKey");
+      if (inp) inp.value = "";
+      perbaruiStatusHeaderCS();
+    }
+
     function bukaModalCS() {
-      const m = document.getElementById("modalCS"); m.classList.remove("hidden"); m.classList.add("flex");
+      const m = document.getElementById("modalCS");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      perbaruiStatusHeaderCS();
       if (!csSudahDisapa) {
         document.getElementById("csQuickChips").innerHTML = daftarChipCS.map((l) => `<button type="button" onclick="kirimChipCS('${l}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#047857] border border-emerald-200">${l}</button>`).join("");
-        tambahBalonBot("Assalamu'alaikum! Silakan tanya stok atau harga produk.");
+        tambahBalonBot("Assalamu'alaikum! Saya CS Pintar <b>Toko Berkah Limo</b>. Silakan tanya harga, ukuran/berat, komposisi bahan, manfaat, stok produk, atau ongkir wilayah Depok.");
         csSudahDisapa = true;
       }
     }
     function kirimChipCS(t) { document.getElementById("csInput").value = t; kirimPesanCS(); }
-    function tambahBalonBot(h) { const b = document.getElementById("csChatBody"); b.innerHTML += `<div class="bg-white border rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm">${h}</div>`; b.scrollTop = b.scrollHeight; }
-    function kirimPesanCS() {
-      const inp = document.getElementById("csInput"); const t = inp.value.trim(); if (!t) return; inp.value = "";
-      tambahBalonBot(produkList.map((p) => `• <b>${escapeHTML(p.nama)}</b> — ${formatRupiah(p.harga)} (Stok: ${p.stok})`).join("<br>"));
+
+    function tambahBalonUser(teks) {
+      const b = document.getElementById("csChatBody");
+      b.innerHTML += `<div class="flex justify-end"><div class="max-w-[85%] bg-[#059669] text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-sm">${escapeHTML(teks)}</div></div>`;
+      b.scrollTop = b.scrollHeight;
+    }
+
+    function formatBalasanCS(teks) {
+      return escapeHTML(teks)
+        .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function tambahBalonBot(htmlKonten, idElemen = "") {
+      const b = document.getElementById("csChatBody");
+      const idAttr = idElemen ? ` id="${idElemen}"` : "";
+      b.innerHTML += `<div class="flex justify-start"><div${idAttr} class="max-w-[90%] bg-white border border-emerald-100 text-gray-800 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm">${htmlKonten}</div></div>`;
+      b.scrollTop = b.scrollHeight;
+    }
+
+    function bangunKonteksKatalogUntukAI() {
+      const daftar = produkList.map((p, idx) => {
+        const uk = p.berat_isi ? ` | Ukuran/Berat: ${p.berat_isi}` : "";
+        const halal = p.nomor_halal ? ` | Halal: ${p.nomor_halal}` : "";
+        return `${idx + 1}. ${p.nama} (${p.kategori}${uk}) — Harga: ${formatRupiah(p.harga)}, Stok: ${p.stok}, Toko: ${p.toko} (${p.kecamatan}), Bahan: ${p.bahan}, Manfaat/Keunggulan: ${p.manfaat}${halal}`;
+      }).join("\n");
+
+      return `Kamu adalah CS Pintar ramah untuk "Toko Berkah Limo — Pasar Warga Depok" (Kecamatan Limo, Kota Depok, jam buka 08.00–20.00 WIB, WA Admin: 0838-1178-2111).
+Jawab pertanyaan pembeli HANYA berdasarkan data katalog produk dan info layanan di bawah ini dalam bahasa Indonesia yang sopan, ringkas, jelas, dan membantu mengarahkan ke keranjang atau WA Admin jika pembeli siap memesan. Jangan mengarang produk atau harga yang tidak ada di daftar.
+
+DAFTAR PRODUK LIVE SAAT INI (${produkList.length} item):
+${daftar || "Belum ada produk."}
+
+INFO LAYANAN & ONGKIR DEPOK:
+- Pengiriman: Ojek Online / Antarwarga (Limo ±Rp8rb–12rb; Cinere & Sawangan ±Rp12rb–18rb; Pancoran Mas, Beji, Bojongsari ±Rp16rb–24rb; Cipayung ±Rp18rb–26rb; Cilodong & Sukmajaya ±Rp20rb–30rb; Cimanggis & Tapos ±Rp25rb–38rb) atau Ambil di Toko (Gratis Rp0).
+- Pembayaran: COD (Bayar di Tempat) atau Transfer Bank / QRIS.
+- Cara pesan: Klik tombol "+ Tambah" pada produk yang dipilih, lalu tekan "Lihat Keranjang" di bagian bawah untuk mengisi alamat dan kirim pesanan ke WhatsApp.`;
+    }
+
+    function jawabLokalCerdas(pertanyaan) {
+      const q = pertanyaan.toLowerCase();
+      if (q.includes("ongkir") || q.includes("kirim") || q.includes("antar")) {
+        return "🚚 <b>Info Pengiriman & Ongkir Depok:</b><br>• Limo: ± Rp8.000 – Rp12.000<br>• Cinere & Sawangan: ± Rp12.000 – Rp18.000<br>• Pancoran Mas, Beji, Bojongsari: ± Rp16.000 – Rp24.000<br>• Cilodong & Sukmajaya: ± Rp20.000 – Rp30.000<br>• Cimanggis & Tapos: ± Rp25.000 – Rp38.000<br>• Ambil di Toko (Limo): <b>Gratis (Rp0)</b>.";
+      }
+      if (q.includes("cod") || q.includes("bayar") || q.includes("transfer") || q.includes("qris")) {
+        return "💳 <b>Metode Pembayaran:</b><br>Bisa <b>COD (Bayar di Tempat)</b> maupun <b>Transfer Bank / QRIS</b> saat checkout.";
+      }
+      if (q.includes("cara pesan") || q.includes("order") || q.includes("beli")) {
+        return "🛒 <b>Cara Pemesanan:</b><br>1. Tekan tombol <b>+ Tambah</b> pada produk yang diinginkan.<br>2. Tekan bar <b>Lihat Keranjang</b> di bagian bawah.<br>3. Isi nama, kecamatan tujuan, dan metode bayar lalu klik <b>Pesan via WhatsApp</b>.";
+      }
+      const kataKunci = q.split(/\s+/).filter((w) => w.length >= 3 && !["info", "harga", "stok", "berapa", "ada", "yang", "dan", "untuk", "apa"].includes(w));
+      const cocok = kataKunci.length
+        ? produkList.filter((p) => {
+            const gab = `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.bahan} ${p.manfaat}`.toLowerCase();
+            return kataKunci.some((k) => gab.includes(k));
+          })
+        : [];
+      const sumber = cocok.length ? cocok : produkList;
+      const judul = cocok.length ? "Berikut produk yang sesuai pertanyaan Anda:" : "Berikut daftar produk tersedia di <b>Toko Berkah Limo</b>:";
+      const baris = sumber.map((p) => {
+        const uk = p.berat_isi ? ` (${escapeHTML(p.berat_isi)})` : "";
+        return `• <b>${escapeHTML(p.nama)}</b>${uk} — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br><span class="text-[11px] text-gray-600">Manfaat: ${escapeHTML(p.manfaat)}</span>`;
+      }).join("<br>");
+      return `${judul}<br>${baris}`;
+    }
+
+    async function panggilGeminiCS(pertanyaan, apiKey) {
+      const systemText = bangunKonteksKatalogUntukAI();
+      const contents = [
+        ...riwayatChatCS.slice(-6),
+        { role: "user", parts: [{ text: pertanyaan }] }
+      ];
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      let lastErr = null;
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 500 }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          return data.candidates[0].content.parts[0].text.trim();
+        }
+        lastErr = data?.error?.message || `HTTP ${res.status}`;
+      }
+      throw new Error(lastErr || "Gagal menghubungi Gemini API.");
+    }
+
+    async function kirimPesanCS() {
+      const inp = document.getElementById("csInput");
+      const btn = document.getElementById("btnKirimCS");
+      const teks = inp.value.trim();
+      if (!teks) return;
+      inp.value = "";
+      tambahBalonUser(teks);
+
+      const waLink = document.getElementById("btnTeruskanWACS");
+      if (waLink) waLink.href = `https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent("Assalamu'alaikum Admin Toko Berkah Limo, saya mau tanya: " + teks)}`;
+
+      const apiKey = getGeminiApiKey();
+      const typingId = "csTyping_" + Date.now();
+      tambahBalonBot(apiKey ? "⏳ <i>CS AI sedang memeriksa katalog...</i>" : "⏳ <i>Mencari info produk...</i>", typingId);
+      if (btn) btn.disabled = true;
+
+      try {
+        if (apiKey) {
+          const jawabanAI = await panggilGeminiCS(teks, apiKey);
+          riwayatChatCS.push({ role: "user", parts: [{ text: teks }] });
+          riwayatChatCS.push({ role: "model", parts: [{ text: jawabanAI }] });
+          const el = document.getElementById(typingId);
+          if (el) el.innerHTML = formatBalasanCS(jawabanAI);
+        } else {
+          const jawabanLokal = jawabLokalCerdas(teks);
+          const el = document.getElementById(typingId);
+          if (el) el.innerHTML = jawabanLokal;
+        }
+      } catch (err) {
+        const el = document.getElementById(typingId);
+        const fallback = jawabLokalCerdas(teks);
+        if (el) {
+          el.innerHTML = `${fallback}<div class="mt-2 pt-1.5 border-t border-amber-200 text-[10px] text-amber-800">⚠️ Gemini API tidak merespons (${escapeHTML(err.message)}). Menampilkan jawaban dari katalog lokal.</div>`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+        const b = document.getElementById("csChatBody");
+        if (b) b.scrollTop = b.scrollHeight;
+      }
     }
 
     function bukaDetailProduk(id) {
@@ -984,6 +1216,15 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       window.produkAktifId = p.id;
       document.getElementById("detail-media-wrap").innerHTML = p.foto_url ? `<img src="${p.foto_url}" class="w-full max-h-[45vh] object-contain" />` : `<div class="text-6xl p-10">${p.ikon}</div>`;
       document.getElementById("detail-kategori").textContent = p.kategori;
+      const elBerat = document.getElementById("detail-berat");
+      if (elBerat) {
+        if (p.berat_isi) {
+          elBerat.textContent = `⚖️ ${p.berat_isi}`;
+          elBerat.classList.remove("hidden");
+        } else {
+          elBerat.classList.add("hidden");
+        }
+      }
       document.getElementById("detail-stok").textContent = `Stok: ${p.stok ?? 0}`;
       document.getElementById("detail-nama").textContent = p.nama;
       document.getElementById("detail-harga").textContent = formatRupiah(p.harga);
@@ -1012,6 +1253,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       renderKategori();
       renderProduk();
       updateBarKeranjang();
+      perbaruiStatusHeaderCS();
       const sb = getSbConfig();
       if (sb.url && sb.key) await muatProdukDariSupabase(sb.url, sb.key, false);
     });
