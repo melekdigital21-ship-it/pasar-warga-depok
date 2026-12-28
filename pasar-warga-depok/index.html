@@ -2042,34 +2042,7 @@ async function simpanProfilPembeli() {
     alert('Gagal menyimpan profil: ' + err.message);
   }
 }
-async function patchProdukAman(endpoint, sbKey, payload) {
-  const res = await fetch(endpoint, {
-    method: 'PATCH',
-    headers: {
-      apikey: sbKey,
-      Authorization: `Bearer ${sbKey}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation'
-    },
-    body: JSON.stringify(payload)
-  });
 
-  const text = await res.text().catch(() => '');
-  let json = null;
-  try {
-    json = text ? JSON.parse(text) : null;
-  } catch (_) {
-    json = null;
-  }
-
-  return {
-    ok: res.ok,
-    status: res.status,
-    text,
-    json,
-    rows: Array.isArray(json) ? json : []
-  };
-}
 async function simpanProdukPenjual() {
   const sb = getSbConfig();
   if (!sb) return;
@@ -2144,85 +2117,47 @@ async function simpanProdukPenjual() {
       }
     }
 
-  // 3. Simpan produk ke tabel aktif 'products'
-    const idEdit = window.idProdukDiedit || window.produkAktifId;
-    const payload = {
-      owner_phone: waPenjual || tempPhone,
-      owner_name: namaPemilik,
-      nama_toko: namaToko,
-      name: namaProduk,
-      category: kategori,
-      price: harga,
-      stok: stok,
-      bahan_baku: bahan,
-      keunggulan: keunggulan,
-      nomor_halal: halal,
-      nomor_haki_merk: haki,
-      kecamatan: kecamatan,
-      alamat_lengkap: alamat
-    };
-    if (imageUrl) {
-      payload.foto_url = imageUrl;
-    } else if (window.urlMediaLama) {
-      payload.foto_url = window.urlMediaLama;
+    // 3. Simpan produk ke tabel aktif 'products'
+    const pRes = await fetch(`${sb.url}/rest/v1/products`, {
+      method: 'POST',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify({
+        owner_phone: waPenjual,
+        nama_toko: namaToko,
+        name: namaProduk,
+        category: kategori,
+        price: harga,
+        bahan_baku: bahan,
+        keunggulan,
+        nomor_halal: halal || null,
+        nomor_haki_merk: haki || null,
+        kecamatan,
+        alamat_lengkap: alamat,
+        lat,
+        lng,
+        image_url: imageUrl
+      })
+    });
+    if (!pRes.ok) {
+      const pErr = await pRes.json();
+      throw new Error(pErr.message || 'Gagal menyimpan produk');
     }
 
-    if (idEdit) {
-      const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
-      let payloadAktif = { ...payload };
-      let hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
-
-      // Fallback 1: jika kolom stok di Supabase bernama 'stock'
-      if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payloadAktif) {
-        const payloadStock = { ...payloadAktif, stock: payloadAktif.stok };
-        delete payloadStock.stok;
-        payloadAktif = payloadStock;
-        hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
-      }
-
-      // Fallback 2: buang kolom yang tidak ada di schema cache (PGRST204)
-      for (let i = 0; i < 5 && !hasilPatch.ok; i++) {
-        const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
-        if (!match) break;
-        const badCol = match[1];
-        if (!(badCol in payloadAktif)) break;
-        delete payloadAktif[badCol];
-       if (!hasilPatch.ok) {
-        const detail =
-          (hasilPatch.json &&
-            (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
-          hasilPatch.text ||
-          `HTTP ${hasilPatch.status}`;
-        throw new Error(detail);
-      }
-      alert('Produk berhasil diperbarui!');
-    
-      const resInsert = await fetch(`${sb.url}/rest/v1/products`, {
-        method: 'POST',
-        headers: {
-          apikey: sb.key,
-          Authorization: `Bearer ${sb.key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation'
-        },
-        body: JSON.stringify(payload)
-      });
-      const textInsert = await resInsert.text().catch(() => '');
-      if (!resInsert.ok) throw new Error(textInsert || `HTTP ${resInsert.status}`);
-      alert('Produk berhasil ditambahkan!');
-    }
-
+    alert('Produk berhasil ditambahkan!');
     tutupAuthModal();
     location.reload();
   } catch (err) {
-    alert('Error: ' + (err && err.message ? err.message : String(err)));
-  
+    alert('Error: ' + err.message);
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '💾 Simpan & Tayangkan Produk';
-    }
+    btn.disabled = false;
+    btn.textContent = '💾 Simpan & Tayangkan Produk';
   }
+}
     async function simpanPinBaru() {
   const sb = getSbConfig();
   if (!sb) return;
@@ -2607,48 +2542,49 @@ function resetModeEditProduk() {
     if (!sb || !sb.url || !sb.key) {
       throw new Error('Konfigurasi Supabase tidak ditemukan.');
     }
-try {
-    const sb = typeof getSbConfig === 'function' ? getSbConfig() : null;
-    if (!sb || !sb.url || !sb.key) {
-      throw new Error('Konfigurasi Supabase tidak ditemukan.');
-    }
 
     const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
-    let payloadAktif = { ...payload };
-    let hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
+    let res = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: {
+        apikey: sb.key,
+        Authorization: `Bearer ${sb.key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify(payload)
+    });
 
-    // Fallback 1: kolom 'stok' vs 'stock'
-    if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payloadAktif) {
-      const fallbackPayload = { ...payloadAktif, stock: payloadAktif.stok };
-      delete fallbackPayload.stok;
-      payloadAktif = fallbackPayload;
-      hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
+    // Fallback jika nama kolom stok di tabel adalah `stock` bukan `stok`
+    if (!res.ok) {
+      const errText = await res.text();
+      if (/stok/i.test(errText)) {
+        const fallbackPayload = { ...payload, stock: payload.stok };
+        delete fallbackPayload.stok;
+        res = await fetch(endpoint, {
+          method: 'PATCH',
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify(fallbackPayload)
+        });
+      }
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
     }
 
-    // Fallback 2: buang kolom yang tidak ada di schema Supabase (PGRST204)
-    for (let i = 0; i < 5 && !hasilPatch.ok; i++) {
-      const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
-      if (!match) break;
-      const badCol = match[1];
-      if (!(badCol in payloadAktif)) break;
-      delete payloadAktif[badCol];
-      hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
-    }
+    const updatedRows = await res.json();
+    const row = Array.isArray(updatedRows) ? updatedRows[0] : null;
 
-    if (!hasilPatch.ok) {
-      const detail =
-        (hasilPatch.json &&
-          (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
-        hasilPatch.text ||
-        `HTTP ${hasilPatch.status}`;
-      throw new Error(detail);
-    }
-
-    const row = Array.isArray(hasilPatch.rows) ? hasilPatch.rows[0] : null;
     const sumber = typeof getSumberProdukAman === 'function' ? getSumberProdukAman() : [];
     const idx = sumber.findIndex((x) => String(x.id) === String(idEdit));
     if (idx !== -1) {
-      sumber[idx] = { ...sumber[idx], ...payloadAktif, ...(row || {}) };
+      sumber[idx] = { ...sumber[idx], ...payload, ...(row || {}) };
     }
     if (typeof produkList !== 'undefined') {
       window.produkList = sumber;
@@ -2669,30 +2605,8 @@ try {
       btn.textContent = labelAsli;
     }
   }
-function bukaModalPenjualAman() {
-  const modal =
-    document.getElementById('modalPenjual') ||
-    document.getElementById('authModal') ||
-    document.getElementById('sellerModal') ||
-    document.querySelector('[data-modal="penjual"]');
-
-  if (!modal) {
-    console.warn('Elemen modal penjual tidak ada di DOM.');
-    return;
-  }
-
-  modal.classList.remove('hidden');
-  modal.style.display = 'flex';
-
-  const stepForm =
-    document.getElementById('stepFormPenjual') ||
-    document.getElementById('formPenjualWrap') ||
-    modal.querySelector('[data-step="penjual"]');
-  if (stepForm) {
-    stepForm.classList.remove('hidden');
-    stepForm.style.display = 'block';
-  }
 }
+
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('btnSimpanProduk');
   if (btn) {
