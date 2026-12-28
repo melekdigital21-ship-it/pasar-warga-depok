@@ -2196,7 +2196,7 @@ async function simpanProdukPenjual() {
         throw new Error(detail);
       }
       alert('Produk berhasil diperbarui!');
-    } else {
+    
       const resInsert = await fetch(`${sb.url}/rest/v1/products`, {
         method: 'POST',
         headers: {
