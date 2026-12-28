@@ -164,10 +164,24 @@
         </div>
         <div class="bg-slate-900 text-slate-100 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">SQL Kolom Ukuran/Berat &amp; RLS</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">SQL Kolom Ukuran/Berat &amp; Storage</span>
             <button type="button" onclick="salinSQLSupabase()" id="btnSalinSQL" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">📋 Salin SQL</button>
           </div>
           <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">ALTER TABLE public.products ADD COLUMN IF NOT EXISTS berat_isi text;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('produk-media', 'produk-media', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Publik baca produk-media" ON storage.objects;
+CREATE POLICY "Publik baca produk-media"
+ON storage.objects FOR SELECT TO public
+USING (bucket_id = 'produk-media');
+
+DROP POLICY IF EXISTS "Publik upload produk-media" ON storage.objects;
+CREATE POLICY "Publik upload produk-media"
+ON storage.objects FOR INSERT TO anon, authenticated
+WITH CHECK (bucket_id = 'produk-media');
 
 DROP POLICY IF EXISTS "Publik update produk" ON public.products;
 CREATE POLICY "Publik update produk"
@@ -181,7 +195,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     </div>
   </div>
 
-  <!-- 7. Modal CS Pintar -->
+  <!-- 7. Modal CS Pintar (Bersih tanpa gerigi & tanpa tulisan AI Studio) -->
   <div id="modalCS" class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4" onclick="tutupModalDiLuar(event, 'modalCS')">
     <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl h-[86vh] sm:h-[640px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
       <div class="bg-gradient-to-r from-[#059669] to-[#047857] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -501,6 +515,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     ];
 
     let produkList = [...defaultProdukLokal];
+    window.produkList = produkList;
     let sbClient = null;
     let isSupabaseConnected = false;
     let keranjang = {};
@@ -517,6 +532,12 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     window.urlMediaLama = "";
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
+
+    function getProdukAktif() {
+      if (Array.isArray(window.produkList) && window.produkList.length) return window.produkList;
+      if (Array.isArray(produkList) && produkList.length) return produkList;
+      return defaultProdukLokal;
+    }
 
     function getSbConfig() {
       return {
@@ -568,6 +589,33 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       return map[grup] || map["Lainnya"];
     }
 
+    function kompresGambarProduk(file, maxWidth = 900, quality = 0.8) {
+      return new Promise((resolve) => {
+        if (!file || !file.type || !file.type.startsWith("image/")) return resolve(file);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(
+              (blob) => resolve(blob ? new File([blob], "produk.jpg", { type: "image/jpeg" }) : file),
+              "image/jpeg",
+              quality
+            );
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
     function tampilkanSyncBanner(pesan, tipe = "info") {
       const el = document.getElementById("syncBanner");
       if (!el) return;
@@ -589,7 +637,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     async function kirimWriteProdukAman(endpoint, method, sbKey, payload) {
       let payloadAktif = { ...payload };
       delete payloadAktif.id;
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 12; i++) {
         const res = await fetch(endpoint, {
           method,
           headers: {
@@ -637,6 +685,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
           const rawStok = item.stock !== undefined && item.stock !== null ? item.stock : item.stok;
           const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
           const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
+          const fotoFix = item.foto_url || item.image_url || "";
           return {
             id: item.id,
             nama: item.name || item.nama_produk || "Produk UMKM",
@@ -650,7 +699,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
             deskripsi: item.description || item.keunggulan || "Produk UMKM Depok.",
             bahan: item.bahan_baku || item.bahan || "-",
             manfaat: item.keunggulan || item.manfaat || "-",
-            foto_url: item.foto_url || item.image_url || "",
+            foto_url: fotoFix,
             owner_phone: item.owner_phone || "",
             owner_name: item.owner_name || "",
             nama_toko: item.nama_toko || "",
@@ -710,14 +759,23 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       try {
         let imageUrl = idEdit ? (window.urlMediaLama || "") : "";
         if (fileFoto) {
-          const ext = (fileFoto.name || "jpg").split(".").pop();
-          const fileName = `${waPenjual}_${Date.now()}.${ext}`;
+          const fotoSiap = await kompresGambarProduk(fileFoto);
+          const fileName = `${waPenjual}_${Date.now()}.jpg`;
           const upRes = await fetch(`${sb.url}/storage/v1/object/produk-media/${fileName}`, {
             method: "POST",
-            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": fileFoto.type || "image/jpeg" },
-            body: fileFoto
+            headers: {
+              apikey: sb.key,
+              Authorization: `Bearer ${sb.key}`,
+              "Content-Type": fotoSiap.type || "image/jpeg",
+              "x-upsert": "true"
+            },
+            body: fotoSiap
           });
-          if (upRes.ok) imageUrl = `${sb.url}/storage/v1/object/public/produk-media/${fileName}`;
+          if (!upRes.ok) {
+            const errTxt = await upRes.text().catch(() => "");
+            throw new Error(`Upload foto gagal (${upRes.status}): ${errTxt || "Cek bucket produk-media & policy INSERT di Supabase."}`);
+          }
+          imageUrl = `${sb.url}/storage/v1/object/public/produk-media/${fileName}`;
         }
 
         const payload = {
@@ -739,7 +797,10 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
           lat,
           lng
         };
-        if (imageUrl) payload.foto_url = imageUrl;
+        if (imageUrl) {
+          payload.foto_url = imageUrl;
+          payload.image_url = imageUrl;
+        }
 
         if (idEdit !== null && idEdit !== "") {
           const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
@@ -961,16 +1022,17 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
 
     function renderProduk() {
       const c = document.getElementById("daftarProduk");
+      const sumber = getProdukAktif();
       const list = kategoriAktif === "Semua"
-        ? produkList
-        : produkList.filter((p) => normalisasiKategoriFilter(p.kategori) === kategoriAktif);
+        ? sumber
+        : sumber.filter((p) => normalisasiKategoriFilter(p.kategori) === kategoriAktif);
       c.innerHTML = list.map((p) => {
         const qty = keranjang[p.id] || 0;
         const aksi = qty === 0
           ? `<button type="button" onclick="ubahQty(${p.id}, 1)" class="px-4 py-2 bg-[#EA580C] text-white text-xs sm:text-sm font-extrabold rounded-xl">+ Tambah</button>`
           : `<div class="inline-flex items-center gap-2 bg-orange-50 border-2 border-[#EA580C] rounded-xl p-1"><button type="button" onclick="ubahQty(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="min-w-[18px] text-center font-extrabold text-sm">${qty}</span><button type="button" onclick="ubahQty(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
         const media = p.foto_url
-          ? `<img src="${p.foto_url}" alt="${escapeHTML(p.nama)}" class="w-20 h-20 rounded-2xl object-cover border shrink-0" />`
+          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" onerror="this.outerHTML='<div class=\\'w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-20 h-20 rounded-2xl object-cover border shrink-0" />`
           : `<div class="w-20 h-20 rounded-2xl border flex items-center justify-center text-4xl shrink-0 ${p.warnaBg}">${p.ikon}</div>`;
         const badgeBerat = p.berat_isi
           ? `<span class="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">⚖️ ${escapeHTML(p.berat_isi)}</span>`
@@ -982,8 +1044,9 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     function ubahQty(id, d) { const n = (keranjang[id] || 0) + d; if (n <= 0) delete keranjang[id]; else keranjang[id] = n; renderProduk(); updateBarKeranjang(); renderIsiKeranjang(); hitungTotalCheckout(); }
     function kosongkanKeranjang() { keranjang = {}; renderProduk(); updateBarKeranjang(); renderIsiKeranjang(); hitungTotalCheckout(); }
     function getRingkasanBelanja() {
+      const sumber = getProdukAktif();
       let totalItem = 0, subtotal = 0; const items = [];
-      Object.keys(keranjang).forEach((k) => { const p = produkList.find((x) => String(x.id) === String(k)); if (p) { const qty = keranjang[k]; totalItem += qty; subtotal += p.harga * qty; items.push({ ...p, qty, total: p.harga * qty }); } });
+      Object.keys(keranjang).forEach((k) => { const p = sumber.find((x) => String(x.id) === String(k)); if (p) { const qty = keranjang[k]; totalItem += qty; subtotal += p.harga * qty; items.push({ ...p, qty, total: p.harga * qty }); } });
       return { totalItem, subtotal, items };
     }
     function updateBarKeranjang() {
@@ -1059,7 +1122,8 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     }
 
     function bangunKonteksKatalogUntukAI() {
-      const daftar = produkList.map((p, idx) => {
+      const sumber = getProdukAktif();
+      const daftar = sumber.map((p, idx) => {
         const uk = p.berat_isi ? ` | Ukuran/Berat: ${p.berat_isi}` : "";
         const halal = p.nomor_halal ? ` | Halal: ${p.nomor_halal}` : "";
         return `${idx + 1}. ${p.nama} (${p.kategori}${uk}) — Harga: ${formatRupiah(p.harga)}, Stok: ${p.stok}, Toko: ${p.toko} (${p.kecamatan}), Bahan: ${p.bahan}, Manfaat/Keunggulan: ${p.manfaat}${halal}`;
@@ -1068,8 +1132,8 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       return `Kamu adalah CS Pintar untuk "Toko Berkah Limo — Pasar Warga Depok" (Kecamatan Limo, Kota Depok, jam buka 08.00–20.00 WIB, WA Admin: 0838-1178-2111).
 Jawab pertanyaan pembeli HANYA berdasarkan data katalog produk dan info layanan di bawah ini dalam bahasa Indonesia yang sopan, ringkas, dan jelas.
 
-DAFTAR PRODUK LIVE (${produkList.length} item):
-${daftar || "Belum ada produk."}
+DAFTAR PRODUK LIVE (${sumber.length} item):
+${daftar}
 
 INFO LAYANAN & ONGKIR DEPOK:
 - Ojek Online / Antarwarga: Limo ±Rp8rb–12rb; Cinere & Sawangan ±Rp12rb–18rb; Pancoran Mas, Beji, Bojongsari ±Rp16rb–24rb; Cipayung ±Rp18rb–26rb; Cilodong & Sukmajaya ±Rp20rb–30rb; Cimanggis & Tapos ±Rp25rb–38rb.
@@ -1078,6 +1142,7 @@ INFO LAYANAN & ONGKIR DEPOK:
     }
 
     function jawabLokalCerdas(pertanyaan) {
+      const sumber = getProdukAktif();
       const q = pertanyaan.toLowerCase();
       if (q.includes("ongkir") || q.includes("kirim") || q.includes("antar")) {
         return "🚚 <b>Info Pengiriman & Ongkir Depok:</b><br>• Limo: ± Rp8.000 – Rp12.000<br>• Cinere & Sawangan: ± Rp12.000 – Rp18.000<br>• Pancoran Mas, Beji, Bojongsari: ± Rp16.000 – Rp24.000<br>• Cilodong & Sukmajaya: ± Rp20.000 – Rp30.000<br>• Cimanggis & Tapos: ± Rp25.000 – Rp38.000<br>• Ambil di Toko (Limo): <b>Gratis (Rp0)</b>.";
@@ -1090,11 +1155,11 @@ INFO LAYANAN & ONGKIR DEPOK:
       }
       const kataKunci = q.split(/\s+/).filter((w) => w.length >= 3 && !["info", "harga", "stok", "berapa", "ada", "yang", "dan", "untuk", "apa"].includes(w));
       const cocok = kataKunci.length
-        ? produkList.filter((p) => kataKunci.some((k) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.bahan} ${p.manfaat}`.toLowerCase().includes(k)))
+        ? sumber.filter((p) => kataKunci.some((k) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.bahan} ${p.manfaat}`.toLowerCase().includes(k)))
         : [];
-      const sumber = cocok.length ? cocok : produkList;
+      const list = cocok.length ? cocok : sumber;
       const judul = cocok.length ? "Produk yang sesuai pertanyaan Anda:" : "Daftar produk tersedia di <b>Toko Berkah Limo</b>:";
-      const baris = sumber.map((p) => {
+      const baris = list.map((p) => {
         const uk = p.berat_isi ? ` (${escapeHTML(p.berat_isi)})` : "";
         return `• <b>${escapeHTML(p.nama)}</b>${uk} — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}`;
       }).join("<br>");
@@ -1151,9 +1216,9 @@ INFO LAYANAN & ONGKIR DEPOK:
     }
 
     function bukaDetailProduk(id) {
-      const p = produkList.find((x) => String(x.id) === String(id)); if (!p) return;
+      const p = getProdukAktif().find((x) => String(x.id) === String(id)); if (!p) return;
       window.produkAktifId = p.id;
-      document.getElementById("detail-media-wrap").innerHTML = p.foto_url ? `<img src="${p.foto_url}" class="w-full max-h-[45vh] object-contain" />` : `<div class="text-6xl p-10">${p.ikon}</div>`;
+      document.getElementById("detail-media-wrap").innerHTML = p.foto_url ? `<img src="${escapeHTML(p.foto_url)}" class="w-full max-h-[45vh] object-contain" />` : `<div class="text-6xl p-10">${p.ikon}</div>`;
       document.getElementById("detail-kategori").textContent = p.kategori;
       const elBerat = document.getElementById("detail-berat");
       if (elBerat) {
@@ -1186,7 +1251,13 @@ INFO LAYANAN & ONGKIR DEPOK:
       localStorage.setItem(SB_URL_KEY, url); localStorage.setItem(SB_ANON_KEY, key);
       await muatProdukDariSupabase(url, key, true);
     }
-    function resetKeDataLokal() { localStorage.removeItem(SB_URL_KEY); localStorage.removeItem(SB_ANON_KEY); produkList = [...defaultProdukLokal]; renderProduk(); }
+    function resetKeDataLokal() {
+      localStorage.removeItem(SB_URL_KEY);
+      localStorage.removeItem(SB_ANON_KEY);
+      produkList = [...defaultProdukLokal];
+      window.produkList = produkList;
+      renderProduk();
+    }
 
     window.addEventListener("load", async () => {
       renderKategori();
