@@ -2216,19 +2216,7 @@ async function simpanProdukPenjual() {
     location.reload();
   } catch (err) {
     alert('Error: ' + (err && err.message ? err.message : String(err)));
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '💾 Simpan & Tayangkan Produk';
-    }
-  }
-}
-    }
-
-    tutupAuthModal();
-    location.reload();
-  } catch (err) {
-    alert('Error: ' + (err && err.message ? err.message : String(err)));
+  
   } finally {
     if (btn) {
       btn.disabled = false;
