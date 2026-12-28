@@ -181,7 +181,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     </div>
   </div>
 
-  <!-- 7. Modal CS Pintar (Gemini AI + Katalog Live) -->
+  <!-- 7. Modal CS Pintar (Gemini AI Aktif + Katalog Live) -->
   <div id="modalCS" class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4" onclick="tutupModalDiLuar(event, 'modalCS')">
     <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl h-[86vh] sm:h-[640px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
       <div class="bg-gradient-to-r from-[#059669] to-[#047857] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -191,7 +191,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
             <h2 class="text-sm sm:text-base font-extrabold leading-tight truncate">CS Pintar — Toko Berkah Limo</h2>
             <p class="text-[11px] text-emerald-100 flex items-center gap-1.5">
               <span id="csStatusDot" class="w-2 h-2 rounded-full bg-[#FDE047] inline-block shrink-0"></span>
-              <span id="csStatusLabel" class="truncate">Siap Bantu (Katalog Live)</span>
+              <span id="csStatusLabel" class="truncate">Gemini AI Aktif • Katalog Live</span>
             </p>
           </div>
         </div>
@@ -201,18 +201,17 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         </div>
       </div>
 
-      <!-- Panel Pengaturan API Key Gemini -->
       <div id="panelGeminiKey" class="hidden bg-emerald-50 border-b border-emerald-200 px-3.5 py-2.5 space-y-1.5 shrink-0">
         <div class="flex items-center justify-between">
           <label for="inputGeminiApiKey" class="text-[11px] font-extrabold text-emerald-950">Gemini API Key (AI Studio)</label>
-          <span id="badgeStatusGeminiKey" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Belum diset</span>
+          <span id="badgeStatusGeminiKey" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">Aktif</span>
         </div>
         <div class="flex gap-1.5">
           <input type="password" id="inputGeminiApiKey" placeholder="AIzaSy..." class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg font-mono">
           <button type="button" onclick="simpanGeminiApiKey()" class="px-3 py-1.5 bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold rounded-lg">Simpan</button>
           <button type="button" onclick="hapusGeminiApiKey()" class="px-2.5 py-1.5 bg-white border border-gray-300 text-gray-700 text-xs font-bold rounded-lg">Hapus</button>
         </div>
-        <p class="text-[10px] text-emerald-800">Tersimpan di browser ini. Tanpa key pun CS tetap bisa menjawab berdasarkan katalog produk.</p>
+        <p class="text-[10px] text-emerald-800">Tersimpan di browser ini. Juga bisa diisi otomatis lewat <code>window.GEMINI_API_KEY</code> atau <code>?gemini_key=...</code>.</p>
       </div>
 
       <div id="csChatBody" class="flex-1 overflow-y-auto bg-[#FFFDF5] p-4 space-y-3"></div>
@@ -375,7 +374,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
           <div id="panelProdukSaya" class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs font-extrabold text-emerald-950">Produk Saya (Edit / Hapus)</span>
-              <button type="button" onclick="resetModeEditProduk()" class="text-[11px] font-bold text-emerald-700 underline">+ Mode Tambah Baru</button>
+              <button type="button" onclick="resetModeEditProduk()" class="text-[11px] font-bold text-emerald-700 underline cursor-pointer">+ Mode Tambah Baru</button>
             </div>
             <div id="daftarProdukSaya" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
           </div>
@@ -495,6 +494,8 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     const GEMINI_KEY_STORAGE = "pwd_gemini_api_key_v1";
     const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
+    // Opsional: isi jika ingin key langsung aktif untuk semua pengunjung (hati-hati terekspos di source HTML).
+    window.GEMINI_API_KEY = window.GEMINI_API_KEY || "";
 
     const daftarKategori = [
       "Semua",
@@ -541,9 +542,29 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         key: localStorage.getItem(SB_ANON_KEY) || DEFAULT_SB_KEY
       };
     }
-    function getGeminiApiKey() {
-      return (localStorage.getItem(GEMINI_KEY_STORAGE) || window.GEMINI_API_KEY || "").trim();
+
+    function sinkronkanGeminiKeyDariURL() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const keyParam = (params.get("gemini_key") || "").trim();
+        if (keyParam) {
+          localStorage.setItem(GEMINI_KEY_STORAGE, keyParam);
+          params.delete("gemini_key");
+          const query = params.toString();
+          const cleanUrl = window.location.pathname + (query ? `?${query}` : "") + window.location.hash;
+          window.history.replaceState({}, "", cleanUrl);
+        }
+      } catch (_) {}
     }
+
+    function getGeminiApiKey() {
+      return (
+        localStorage.getItem(GEMINI_KEY_STORAGE) ||
+        window.GEMINI_API_KEY ||
+        ""
+      ).trim();
+    }
+
     function normalisasiWa(no) {
       let clean = String(no || "").replace(/\D/g, "");
       if (clean.startsWith("0")) clean = "62" + clean.slice(1);
@@ -608,6 +629,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
 
     async function kirimWriteProdukAman(endpoint, method, sbKey, payload) {
       let payloadAktif = { ...payload };
+      delete payloadAktif.id;
       for (let i = 0; i < 10; i++) {
         const res = await fetch(endpoint, {
           method,
@@ -719,7 +741,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       const lng = parseFloat(document.getElementById("inputLng").value);
       const fileFoto = (typeof mediaHasilKompres !== "undefined" && mediaHasilKompres) || document.getElementById("pFoto").files[0];
       const waPenjual = normalisasiWa(document.getElementById("input-wa-penjual")?.value?.trim() || tempPhone || NOMOR_WA_ADMIN);
-      const idEdit = window.idProdukDiedit || window.produkAktifId;
+      const idEdit = window.idProdukDiedit ?? null;
 
       if (!namaPemilik || !namaToko || !namaProduk || !harga || !bahan || !keunggulan || !alamat) {
         return alert("Lengkapi semua kolom wajib (*) terlebih dahulu.");
@@ -727,7 +749,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
 
       try {
-        let imageUrl = window.urlMediaLama || "";
+        let imageUrl = idEdit ? (window.urlMediaLama || "") : "";
         if (fileFoto) {
           const ext = (fileFoto.name || "jpg").split(".").pop();
           const fileName = `${waPenjual}_${Date.now()}.${ext}`;
@@ -760,7 +782,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         };
         if (imageUrl) payload.foto_url = imageUrl;
 
-        if (idEdit) {
+        if (idEdit !== null && idEdit !== "") {
           const endpoint = `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`;
           const hasilPatch = await kirimWriteProdukAman(endpoint, "PATCH", sb.key, payload);
           if (!hasilPatch.ok) {
@@ -787,7 +809,10 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       } catch (err) {
         alert("Error: " + (err && err.message ? err.message : String(err)));
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "💾 Simpan & Tayangkan Produk"; }
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = (window.idProdukDiedit !== null && window.idProdukDiedit !== "") ? "Update Produk" : "💾 Simpan & Tayangkan Produk";
+        }
       }
     }
 
@@ -876,8 +901,26 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       window.produkAktifId = null;
       window.urlMediaLama = "";
       mediaHasilKompres = null;
+
+      const titleEl = document.getElementById("authModalTitle");
+      if (titleEl) titleEl.textContent = "Kelola Produk Penjual";
+
+      ["pNamaPemilik", "pNamaToko", "pNamaProduk", "pBeratIsi", "pHarga", "input-stok-produk", "pBahan", "pKeunggulan", "pHalal", "pHaki", "pAlamat", "pFoto"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+
+      const katEl = document.getElementById("pKategori");
+      if (katEl) katEl.selectedIndex = 0;
+
+      const kecEl = document.getElementById("pKecamatan");
+      if (kecEl) kecEl.value = "Limo";
+
       const btn = document.getElementById("btnSimpanProduk");
-      if (btn) btn.textContent = "💾 Simpan & Tayangkan Produk";
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "💾 Simpan & Tayangkan Produk";
+      }
     }
 
     let hitungKlikLogo = 0, timerKlikLogo = null;
@@ -889,7 +932,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     }
     function bukaModalPenjualAman() {
       document.getElementById("authModal")?.classList.remove("hidden");
-      tampilkanStep("stepFormPenjual", "Kelola Produk Penjual");
+      tampilkanStep("stepFormPenjual", window.idProdukDiedit ? "Edit Produk" : "Kelola Produk Penjual");
     }
     function bukaAuthModal() { bukaModalPenjualAman(); }
     function tutupAuthModal() { document.getElementById("authModal")?.classList.add("hidden"); }
@@ -1024,7 +1067,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
-    /* ================= CS PINTAR + GEMINI API ================= */
+    /* ================= CS PINTAR + GEMINI API LANGSUNG AKTIF ================= */
     function perbaruiStatusHeaderCS() {
       const key = getGeminiApiKey();
       const lbl = document.getElementById("csStatusLabel");
@@ -1034,11 +1077,11 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       if (key) {
         if (lbl) lbl.textContent = "Gemini AI Aktif • Katalog Live";
         if (badge) {
-          badge.textContent = "API Key Aktif";
+          badge.textContent = "Aktif";
           badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900";
         }
       } else {
-        if (lbl) lbl.textContent = "Mode Katalog Lokal (Klik ⚙️ untuk Gemini AI)";
+        if (lbl) lbl.textContent = "Siap Bantu • Katalog Live";
         if (badge) {
           badge.textContent = "Belum diset";
           badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900";
@@ -1055,10 +1098,11 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       if (!val) return alert("Masukkan Gemini API Key terlebih dahulu.");
       localStorage.setItem(GEMINI_KEY_STORAGE, val);
       perbaruiStatusHeaderCS();
-      tambahBalonBot("API Key Gemini berhasil disimpan! Silakan tanyakan apa saja seputar produk di toko ini.");
+      tambahBalonBot("API Key Gemini aktif! Silakan tanyakan apa saja seputar produk di toko ini.");
     }
     function hapusGeminiApiKey() {
       localStorage.removeItem(GEMINI_KEY_STORAGE);
+      window.GEMINI_API_KEY = "";
       const inp = document.getElementById("inputGeminiApiKey");
       if (inp) inp.value = "";
       perbaruiStatusHeaderCS();
@@ -1071,7 +1115,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       perbaruiStatusHeaderCS();
       if (!csSudahDisapa) {
         document.getElementById("csQuickChips").innerHTML = daftarChipCS.map((l) => `<button type="button" onclick="kirimChipCS('${l}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#047857] border border-emerald-200">${l}</button>`).join("");
-        tambahBalonBot("Assalamu'alaikum! Saya CS Pintar <b>Toko Berkah Limo</b>. Silakan tanya harga, ukuran/berat, komposisi bahan, manfaat, stok produk, atau ongkir wilayah Depok.");
+        tambahBalonBot("Assalamu'alaikum! Saya CS Pintar <b>Toko Berkah Limo</b>. Silakan tanya harga, ukuran/berat, bahan, manfaat, stok, atau ongkir Depok.");
         csSudahDisapa = true;
       }
     }
@@ -1104,15 +1148,15 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       }).join("\n");
 
       return `Kamu adalah CS Pintar ramah untuk "Toko Berkah Limo — Pasar Warga Depok" (Kecamatan Limo, Kota Depok, jam buka 08.00–20.00 WIB, WA Admin: 0838-1178-2111).
-Jawab pertanyaan pembeli HANYA berdasarkan data katalog produk dan info layanan di bawah ini dalam bahasa Indonesia yang sopan, ringkas, jelas, dan membantu mengarahkan ke keranjang atau WA Admin jika pembeli siap memesan. Jangan mengarang produk atau harga yang tidak ada di daftar.
+Jawab pertanyaan pembeli HANYA berdasarkan data katalog produk dan info layanan di bawah ini dalam bahasa Indonesia yang sopan, ringkas, jelas, dan membantu mengarahkan ke keranjang atau WA Admin jika siap memesan.
 
-DAFTAR PRODUK LIVE SAAT INI (${produkList.length} item):
+DAFTAR PRODUK LIVE (${produkList.length} item):
 ${daftar || "Belum ada produk."}
 
 INFO LAYANAN & ONGKIR DEPOK:
-- Pengiriman: Ojek Online / Antarwarga (Limo ±Rp8rb–12rb; Cinere & Sawangan ±Rp12rb–18rb; Pancoran Mas, Beji, Bojongsari ±Rp16rb–24rb; Cipayung ±Rp18rb–26rb; Cilodong & Sukmajaya ±Rp20rb–30rb; Cimanggis & Tapos ±Rp25rb–38rb) atau Ambil di Toko (Gratis Rp0).
-- Pembayaran: COD (Bayar di Tempat) atau Transfer Bank / QRIS.
-- Cara pesan: Klik tombol "+ Tambah" pada produk yang dipilih, lalu tekan "Lihat Keranjang" di bagian bawah untuk mengisi alamat dan kirim pesanan ke WhatsApp.`;
+- Ojek Online / Antarwarga: Limo ±Rp8rb–12rb; Cinere & Sawangan ±Rp12rb–18rb; Pancoran Mas, Beji, Bojongsari ±Rp16rb–24rb; Cipayung ±Rp18rb–26rb; Cilodong & Sukmajaya ±Rp20rb–30rb; Cimanggis & Tapos ±Rp25rb–38rb.
+- Ambil di Toko (Limo): Gratis (Rp0).
+- Pembayaran: COD atau Transfer Bank / QRIS.`;
     }
 
     function jawabLokalCerdas(pertanyaan) {
@@ -1124,31 +1168,25 @@ INFO LAYANAN & ONGKIR DEPOK:
         return "💳 <b>Metode Pembayaran:</b><br>Bisa <b>COD (Bayar di Tempat)</b> maupun <b>Transfer Bank / QRIS</b> saat checkout.";
       }
       if (q.includes("cara pesan") || q.includes("order") || q.includes("beli")) {
-        return "🛒 <b>Cara Pemesanan:</b><br>1. Tekan tombol <b>+ Tambah</b> pada produk yang diinginkan.<br>2. Tekan bar <b>Lihat Keranjang</b> di bagian bawah.<br>3. Isi nama, kecamatan tujuan, dan metode bayar lalu klik <b>Pesan via WhatsApp</b>.";
+        return "🛒 <b>Cara Pemesanan:</b><br>1. Tekan <b>+ Tambah</b> pada produk.<br>2. Tekan <b>Lihat Keranjang</b>.<br>3. Isi alamat & metode bayar lalu klik <b>Pesan via WhatsApp</b>.";
       }
       const kataKunci = q.split(/\s+/).filter((w) => w.length >= 3 && !["info", "harga", "stok", "berapa", "ada", "yang", "dan", "untuk", "apa"].includes(w));
       const cocok = kataKunci.length
-        ? produkList.filter((p) => {
-            const gab = `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.bahan} ${p.manfaat}`.toLowerCase();
-            return kataKunci.some((k) => gab.includes(k));
-          })
+        ? produkList.filter((p) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.bahan} ${p.manfaat}`.toLowerCase().includes(kataKunci[0]) || kataKunci.some((k) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.bahan} ${p.manfaat}`.toLowerCase().includes(k)))
         : [];
       const sumber = cocok.length ? cocok : produkList;
-      const judul = cocok.length ? "Berikut produk yang sesuai pertanyaan Anda:" : "Berikut daftar produk tersedia di <b>Toko Berkah Limo</b>:";
+      const judul = cocok.length ? "Produk yang sesuai pertanyaan Anda:" : "Daftar produk tersedia di <b>Toko Berkah Limo</b>:";
       const baris = sumber.map((p) => {
         const uk = p.berat_isi ? ` (${escapeHTML(p.berat_isi)})` : "";
-        return `• <b>${escapeHTML(p.nama)}</b>${uk} — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br><span class="text-[11px] text-gray-600">Manfaat: ${escapeHTML(p.manfaat)}</span>`;
+        return `• <b>${escapeHTML(p.nama)}</b>${uk} — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}`;
       }).join("<br>");
       return `${judul}<br>${baris}`;
     }
 
     async function panggilGeminiCS(pertanyaan, apiKey) {
       const systemText = bangunKonteksKatalogUntukAI();
-      const contents = [
-        ...riwayatChatCS.slice(-6),
-        { role: "user", parts: [{ text: pertanyaan }] }
-      ];
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      const contents = [...riwayatChatCS.slice(-6), { role: "user", parts: [{ text: pertanyaan }] }];
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
       let lastErr = null;
       for (const model of models) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1158,7 +1196,7 @@ INFO LAYANAN & ONGKIR DEPOK:
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemText }] },
             contents,
-            generationConfig: { temperature: 0.4, maxOutputTokens: 500 }
+            generationConfig: { temperature: 0.35, maxOutputTokens: 500 }
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -1183,27 +1221,19 @@ INFO LAYANAN & ONGKIR DEPOK:
 
       const apiKey = getGeminiApiKey();
       const typingId = "csTyping_" + Date.now();
-      tambahBalonBot(apiKey ? "⏳ <i>CS AI sedang memeriksa katalog...</i>" : "⏳ <i>Mencari info produk...</i>", typingId);
+      tambahBalonBot("⏳ <i>CS AI sedang memeriksa katalog...</i>", typingId);
       if (btn) btn.disabled = true;
 
       try {
-        if (apiKey) {
-          const jawabanAI = await panggilGeminiCS(teks, apiKey);
-          riwayatChatCS.push({ role: "user", parts: [{ text: teks }] });
-          riwayatChatCS.push({ role: "model", parts: [{ text: jawabanAI }] });
-          const el = document.getElementById(typingId);
-          if (el) el.innerHTML = formatBalasanCS(jawabanAI);
-        } else {
-          const jawabanLokal = jawabLokalCerdas(teks);
-          const el = document.getElementById(typingId);
-          if (el) el.innerHTML = jawabanLokal;
-        }
-      } catch (err) {
+        if (!apiKey) throw new Error("API key belum diatur.");
+        const jawabanAI = await panggilGeminiCS(teks, apiKey);
+        riwayatChatCS.push({ role: "user", parts: [{ text: teks }] });
+        riwayatChatCS.push({ role: "model", parts: [{ text: jawabanAI }] });
         const el = document.getElementById(typingId);
-        const fallback = jawabLokalCerdas(teks);
-        if (el) {
-          el.innerHTML = `${fallback}<div class="mt-2 pt-1.5 border-t border-amber-200 text-[10px] text-amber-800">⚠️ Gemini API tidak merespons (${escapeHTML(err.message)}). Menampilkan jawaban dari katalog lokal.</div>`;
-        }
+        if (el) el.innerHTML = formatBalasanCS(jawabanAI);
+      } catch (_) {
+        const el = document.getElementById(typingId);
+        if (el) el.innerHTML = jawabLokalCerdas(teks);
       } finally {
         if (btn) btn.disabled = false;
         const b = document.getElementById("csChatBody");
@@ -1250,6 +1280,7 @@ INFO LAYANAN & ONGKIR DEPOK:
     function resetKeDataLokal() { localStorage.removeItem(SB_URL_KEY); localStorage.removeItem(SB_ANON_KEY); produkList = [...defaultProdukLokal]; renderProduk(); }
 
     window.addEventListener("load", async () => {
+      sinkronkanGeminiKeyDariURL();
       renderKategori();
       renderProduk();
       updateBarKeranjang();
