@@ -1,8 +1,10 @@
-const CACHE_NAME = "berkah-limo-v1";
+const CACHE_NAME = "berkah-limo-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
