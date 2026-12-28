@@ -2062,7 +2062,13 @@ async function patchProdukAman(endpoint, sbKey, payload) {
     json = null;
   }
 
-  return { ok: res.ok, status: res.status, text, json };
+  return {
+    ok: res.ok,
+    status: res.status,
+    text,
+    json,
+    rows: Array.isArray(json) ? json : []
+  };
 }
 async function simpanProdukPenjual() {
   const sb = getSbConfig();
@@ -2138,28 +2144,44 @@ async function simpanProdukPenjual() {
       }
     }
 
-    // 3. Simpan produk ke tabel aktif 'products'
-  let hasilPatch = await patchProdukAman(endpoint, sbKey, payload);
-if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payload) {
-  const payloadStock = { ...payload, stock: payload.stok };
+   // 3. Simpan produk ke tabel aktif 'products'
+let payloadAktif = { ...payload };
+let hasilPatch = await patchProdukAman(endpoint, sbKey, payloadAktif);
+
+// Fallback 1: jika skema memakai 'stock' bukan 'stok'
+if (!hasilPatch.ok && /stok/i.test(hasilPatch.text) && 'stok' in payloadAktif) {
+  const payloadStock = { ...payloadAktif, stock: payloadAktif.stok };
   delete payloadStock.stok;
-  hasilPatch = await patchProdukAman(endpoint, sbKey, payloadStock);
+  payloadAktif = payloadStock;
+  hasilPatch = await patchProdukAman(endpoint, sbKey, payloadAktif);
 }
-    
+
+// Fallback 2: buang kolom yang tidak ada di schema cache (PGRST204)
+for (let i = 0; i < 5 && !hasilPatch.ok; i++) {
+  const match = hasilPatch.text.match(/Could not find the '([^']+)' column/i);
+  if (!match) break;
+  const badCol = match[1];
+  if (!(badCol in payloadAktif)) break;
+  delete payloadAktif[badCol];
+  hasilPatch = await patchProdukAman(endpoint, sbKey, payloadAktif);
+}
+
 if (!hasilPatch.ok) {
   const detail =
-    (hasilPatch.json && (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
+    (hasilPatch.json &&
+      (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
     hasilPatch.text ||
     `HTTP ${hasilPatch.status}`;
   throw new Error(detail);
 }
 
-    alert('Produk berhasil ditambahkan!');
-    tutupAuthModal();
-    location.reload();
-  } catch (err) {
-    alert('Error: ' + err.message);
-  } finally {
+alert('Produk berhasil diperbarui!');
+tutupAuthModal();
+location.reload();
+} catch (err) {
+  alert('Error: ' + (err && err.message ? err.message : String(err)));
+} finally {
+  if (btn) {
     btn.disabled = false;
     btn.textContent = '💾 Simpan & Tayangkan Produk';
   }
