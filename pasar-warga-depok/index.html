@@ -4,6 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Toko Berkah Limo — Pasar Warga Depok</title>
+
+  <!-- PWA Meta -->
+  <meta name="theme-color" content="#059669">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Berkah Limo">
+  <link id="dynamicManifest" rel="manifest" href="manifest.json">
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23059669'/%3E%3Cpath d='M52 72l12-28h64l12 28v76a12 12 0 0 1-12 12H64a12 12 0 0 1-12-12V72z' fill='none' stroke='%23FDE047' stroke-width='12' stroke-linejoin='round'/%3E%3Cpath d='M52 72h88M76 92a20 20 0 0 0 40 0' fill='none' stroke='%23FDE047' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E">
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,14 +81,17 @@
         </button>
       </div>
 
-      <div class="mt-2.5 pt-2 border-t border-white/20 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs text-emerald-50 font-semibold">
-        <a href="https://www.google.com/maps/search/?api=1&query=Kecamatan+Limo,+Kota+Depok,+Jawa+Barat" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:text-amber-300 hover:underline transition">
-          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/>
-          </svg>
-          <span>Kecamatan Limo, Kota Depok</span>
-        </a>
-        <span class="text-emerald-100/90">• Buka 08.00 – 20.00 WIB</span>
+      <div class="mt-2.5 pt-2 border-t border-white/20 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-emerald-50 font-semibold">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <a href="https://www.google.com/maps/search/?api=1&query=Kecamatan+Limo,+Kota+Depok,+Jawa+Barat" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:text-amber-300 hover:underline transition">
+            <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/>
+            </svg>
+            <span>Kecamatan Limo, Kota Depok</span>
+          </a>
+          <span class="text-emerald-100/90">• 08.00 – 20.00 WIB</span>
+        </div>
+        <button type="button" id="btnInstallPWA" onclick="installPWA()" class="hidden px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-200 text-[#064E3B] text-[10px] font-extrabold shadow-sm">📲 Install App</button>
       </div>
     </header>
 
@@ -144,7 +157,7 @@
         <div id="supabaseStatusBox" class="p-3 rounded-2xl border-2 border-amber-200 bg-amber-50 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span id="supabaseStatusDot" class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
-            <span id="supabaseStatusText" class="text-xs sm:text-sm font-extrabold text-amber-900 truncate">Mode Lokal (Data Contoh Depok)</span>
+            <span id="supabaseStatusText" class="text-xs sm:text-sm font-extrabold text-amber-900 truncate">Mode Lokal</span>
           </div>
           <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-700 shrink-0" id="supabaseCountText">1 Produk</span>
         </div>
@@ -162,40 +175,11 @@
           <button type="button" onclick="simpanDanMuatSupabase()" id="btnSimpanSupabase" class="py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl">Simpan &amp; Muat Data</button>
           <button type="button" onclick="resetKeDataLokal()" class="py-3 px-4 bg-orange-50 hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-extrabold text-sm rounded-xl">Reset ke Data Lokal</button>
         </div>
-        <div class="bg-slate-900 text-slate-100 rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">SQL Kolom Ukuran/Berat &amp; Storage</span>
-            <button type="button" onclick="salinSQLSupabase()" id="btnSalinSQL" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">📋 Salin SQL</button>
-          </div>
-          <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">ALTER TABLE public.products ADD COLUMN IF NOT EXISTS berat_isi text;
-
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('produk-media', 'produk-media', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
-
-DROP POLICY IF EXISTS "Publik baca produk-media" ON storage.objects;
-CREATE POLICY "Publik baca produk-media"
-ON storage.objects FOR SELECT TO public
-USING (bucket_id = 'produk-media');
-
-DROP POLICY IF EXISTS "Publik upload produk-media" ON storage.objects;
-CREATE POLICY "Publik upload produk-media"
-ON storage.objects FOR INSERT TO anon, authenticated
-WITH CHECK (bucket_id = 'produk-media');
-
-DROP POLICY IF EXISTS "Publik update produk" ON public.products;
-CREATE POLICY "Publik update produk"
-ON public.products FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS "Publik hapus produk" ON public.products;
-CREATE POLICY "Publik hapus produk"
-ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
-        </div>
       </div>
     </div>
   </div>
 
-  <!-- 7. Modal CS Pintar (Bersih tanpa gerigi & tanpa tulisan AI Studio) -->
+  <!-- 7. Modal CS Pintar -->
   <div id="modalCS" class="fixed inset-0 bg-black/55 backdrop-blur-[2px] hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4" onclick="tutupModalDiLuar(event, 'modalCS')">
     <div class="w-full max-w-[460px] bg-white rounded-t-3xl sm:rounded-3xl h-[86vh] sm:h-[640px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl sheet-animate">
       <div class="bg-gradient-to-r from-[#059669] to-[#047857] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -222,7 +206,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
           <button type="submit" id="btnKirimCS" class="px-4 py-2.5 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shrink-0">Kirim</button>
         </form>
         <a id="btnTeruskanWACS" href="https://wa.me/6283811782111" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 bg-[#FFF7ED] hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5">
-          <span>💬</span><span>Teruskan ke WA Admin (0838-1178-2111)</span>
+          <span>💬</span><span>Teruskan ke WA Penjual</span>
         </a>
       </div>
     </div>
@@ -523,16 +507,56 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     let csSudahDisapa = false;
     let riwayatChatCS = [];
     let tempPhone = "";
-    let tempPin = "";
     let currentMap, currentMarker;
     let mediaHasilKompres = null;
     window.penjualTerverifikasi = false;
     window.idProdukDiedit = null;
     window.produkAktifId = null;
     window.urlMediaLama = "";
+    let deferredPromptPWA = null;
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
 
+    /* ================= PWA (Auto Manifest + Install Button) ================= */
+    (function siapkanManifestInline() {
+      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%23059669'/%3E%3Cpath d='M138 192l32-74h172l32 74v202a32 32 0 0 1-32 32H170a32 32 0 0 1-32-32V192z' fill='none' stroke='%23FDE047' stroke-width='30' stroke-linejoin='round'/%3E%3Cpath d='M138 192h236M202 246a54 54 0 0 0 108 0' fill='none' stroke='%23FDE047' stroke-width='30' stroke-linecap='round'/%3E%3C/svg%3E";
+      const manifestObj = {
+        name: "Toko Berkah Limo — Pasar Warga Depok",
+        short_name: "Berkah Limo",
+        description: "Katalog produk UMKM dan CS Pintar Kecamatan Limo, Kota Depok",
+        start_url: location.href.split("#")[0],
+        scope: "./",
+        display: "standalone",
+        orientation: "portrait",
+        background_color: "#FFFDF5",
+        theme_color: "#059669",
+        icons: [
+          { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      try {
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const link = document.getElementById("dynamicManifest");
+        if (link) link.href = URL.createObjectURL(blob);
+      } catch (_) {}
+    })();
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPromptPWA = e;
+      document.getElementById("btnInstallPWA")?.classList.remove("hidden");
+    });
+
+    async function installPWA() {
+      if (!deferredPromptPWA) return alert("Gunakan menu titik tiga browser → 'Instal aplikasi' atau 'Tambahkan ke layar utama'.");
+      deferredPromptPWA.prompt();
+      try { await deferredPromptPWA.userChoice; } catch (_) {}
+      deferredPromptPWA = null;
+      document.getElementById("btnInstallPWA")?.classList.add("hidden");
+    }
+
+    /* ================= HELPER UMUM ================= */
     function getProdukAktif() {
       if (Array.isArray(window.produkList) && window.produkList.length) return window.produkList;
       if (Array.isArray(produkList) && produkList.length) return produkList;
@@ -921,21 +945,16 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       window.produkAktifId = null;
       window.urlMediaLama = "";
       mediaHasilKompres = null;
-
       const titleEl = document.getElementById("authModalTitle");
       if (titleEl) titleEl.textContent = "Kelola Produk Penjual";
-
       ["pNamaPemilik", "pNamaToko", "pNamaProduk", "pBeratIsi", "pHarga", "input-stok-produk", "pBahan", "pKeunggulan", "pHalal", "pHaki", "pAlamat", "pFoto"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = "";
       });
-
       const katEl = document.getElementById("pKategori");
       if (katEl) katEl.selectedIndex = 0;
-
       const kecEl = document.getElementById("pKecamatan");
       if (kecEl) kecEl.value = "Limo";
-
       const btn = document.getElementById("btnSimpanProduk");
       if (btn) {
         btn.disabled = false;
@@ -1075,6 +1094,7 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
     async function prosesCheckoutKeWA() {
       const { items, subtotal } = getRingkasanBelanja();
       if (!items.length) return alert("Keranjang masih kosong.");
+      const waTujuan = normalisasiWa(items[0]?.owner_phone || items[0]?.wa || NOMOR_WA_ADMIN) || NOMOR_WA_ADMIN;
       const nama = document.getElementById("namaPembeli").value.trim() || "Warga Depok";
       const wa = document.getElementById("waPembeli").value.trim() || "-";
       const kec = document.getElementById("kecamatanPembeli").value;
@@ -1082,18 +1102,53 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       const bayar = document.querySelector('input[name="pembayaran"]:checked').value;
       teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}`;
       document.getElementById("teksPratinjauWA").textContent = teksPesanWATerakhir;
-      document.getElementById("linkKirimWA").href = `https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
+      document.getElementById("linkKirimWA").href = `https://wa.me/${waTujuan}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
       const m = document.getElementById("modalPratinjauWA"); m.classList.remove("hidden"); m.classList.add("flex");
     }
     function salinTeksWA() { navigator.clipboard?.writeText(teksPesanWATerakhir).catch(() => {}); }
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
-    /* ================= CS PINTAR ================= */
+    /* ================= CS PINTAR (Rujukan WA Penjual Dinamis) ================= */
+    function dapatkanWaPenjualAktif(pertanyaan = "") {
+      const sumber = getProdukAktif();
+      const q = String(pertanyaan || "").toLowerCase();
+
+      let target = null;
+      if (window.produkAktifId) {
+        target = sumber.find((p) => String(p.id) === String(window.produkAktifId)) || null;
+      }
+      if (!target && q) {
+        const tokens = q.split(/\s+/).filter((w) => w.length >= 3);
+        target = sumber.find((p) =>
+          tokens.some((t) => `${p.nama} ${p.toko} ${p.kategori}`.toLowerCase().includes(t))
+        ) || null;
+      }
+      if (!target && sumber.length) {
+        target = sumber[0];
+      }
+
+      const rawWa = target?.owner_phone || target?.wa || NOMOR_WA_ADMIN;
+      const wa = normalisasiWa(rawWa) || NOMOR_WA_ADMIN;
+      const tampilNomor = wa.startsWith("62") ? "0" + wa.slice(2) : wa;
+      const namaToko = target?.nama_toko || target?.toko || "Penjual Toko Berkah Limo";
+      return { wa, tampilNomor, namaToko, produk: target };
+    }
+
+    function sinkronkanTombolWaCS(pertanyaan = "") {
+      const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
+      const waLink = document.getElementById("btnTeruskanWACS");
+      if (!waLink) return;
+      const pesan = `Assalamu'alaikum ${namaToko}, saya mau tanya dari Pasar Warga Depok: ${pertanyaan || "info produk"}`;
+      waLink.href = `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;
+      waLink.innerHTML = `<span>💬</span><span>Teruskan ke WA Penjual (${escapeHTML(tampilNomor)})</span>`;
+    }
+
     function bukaModalCS() {
       const m = document.getElementById("modalCS");
       m.classList.remove("hidden");
       m.classList.add("flex");
+      sinkronkanTombolWaCS();
       if (!csSudahDisapa) {
         document.getElementById("csQuickChips").innerHTML = daftarChipCS.map((l) => `<button type="button" onclick="kirimChipCS('${l}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#047857] border border-emerald-200">${l}</button>`).join("");
         tambahBalonBot("Assalamu'alaikum! CS Pintar siap membantu. Silakan tanya harga, ukuran/berat, bahan, manfaat, stok, atau ongkir Depok.");
@@ -1121,16 +1176,21 @@ ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
       b.scrollTop = b.scrollHeight;
     }
 
-    function bangunKonteksKatalogUntukAI() {
+    function bangunKonteksKatalogUntukAI(pertanyaan = "") {
       const sumber = getProdukAktif();
+      const { tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
       const daftar = sumber.map((p, idx) => {
         const uk = p.berat_isi ? ` | Ukuran/Berat: ${p.berat_isi}` : "";
         const halal = p.nomor_halal ? ` | Halal: ${p.nomor_halal}` : "";
-        return `${idx + 1}. ${p.nama} (${p.kategori}${uk}) — Harga: ${formatRupiah(p.harga)}, Stok: ${p.stok}, Toko: ${p.toko} (${p.kecamatan}), Bahan: ${p.bahan}, Manfaat/Keunggulan: ${p.manfaat}${halal}`;
+        const waItem = normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN);
+        const waTampil = waItem.startsWith("62") ? "0" + waItem.slice(2) : waItem;
+        return `${idx + 1}. ${p.nama} (${p.kategori}${uk}) — Harga: ${formatRupiah(p.harga)}, Stok: ${p.stok}, Toko: ${p.toko} (${p.kecamatan}), WA Penjual: ${waTampil}, Bahan: ${p.bahan}, Manfaat/Keunggulan: ${p.manfaat}${halal}`;
       }).join("\n");
 
-      return `Kamu adalah CS Pintar untuk "Toko Berkah Limo — Pasar Warga Depok" (Kecamatan Limo, Kota Depok, jam buka 08.00–20.00 WIB, WA Admin: 0838-1178-2111).
-Jawab pertanyaan pembeli HANYA berdasarkan data katalog produk dan info layanan di bawah ini dalam bahasa Indonesia yang sopan, ringkas, dan jelas.
+      return `Kamu adalah CS Pintar untuk "Toko Berkah Limo — Pasar Warga Depok" (Kecamatan Limo, Kota Depok, jam buka 08.00–20.00 WIB).
+ATURAN PENTING:
+1. Jawab pertanyaan pembeli HANYA berdasarkan data katalog produk dan info layanan di bawah ini dalam bahasa Indonesia yang sopan, ringkas, dan jelas.
+2. Jika pembeli ingin memesan atau menghubungi langsung, arahkan ke tombol "Teruskan ke WA Penjual (${tampilNomor})" milik ${namaToko}, BUKAN ke WA Admin.
 
 DAFTAR PRODUK LIVE (${sumber.length} item):
 ${daftar}
@@ -1143,6 +1203,7 @@ INFO LAYANAN & ONGKIR DEPOK:
 
     function jawabLokalCerdas(pertanyaan) {
       const sumber = getProdukAktif();
+      const { tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
       const q = pertanyaan.toLowerCase();
       if (q.includes("ongkir") || q.includes("kirim") || q.includes("antar")) {
         return "🚚 <b>Info Pengiriman & Ongkir Depok:</b><br>• Limo: ± Rp8.000 – Rp12.000<br>• Cinere & Sawangan: ± Rp12.000 – Rp18.000<br>• Pancoran Mas, Beji, Bojongsari: ± Rp16.000 – Rp24.000<br>• Cilodong & Sukmajaya: ± Rp20.000 – Rp30.000<br>• Cimanggis & Tapos: ± Rp25.000 – Rp38.000<br>• Ambil di Toko (Limo): <b>Gratis (Rp0)</b>.";
@@ -1150,8 +1211,8 @@ INFO LAYANAN & ONGKIR DEPOK:
       if (q.includes("cod") || q.includes("bayar") || q.includes("transfer") || q.includes("qris")) {
         return "💳 <b>Metode Pembayaran:</b><br>Bisa <b>COD (Bayar di Tempat)</b> maupun <b>Transfer Bank / QRIS</b> saat checkout.";
       }
-      if (q.includes("cara pesan") || q.includes("order") || q.includes("beli")) {
-        return "🛒 <b>Cara Pemesanan:</b><br>1. Tekan <b>+ Tambah</b> pada produk.<br>2. Tekan <b>Lihat Keranjang</b>.<br>3. Isi alamat & metode bayar lalu klik <b>Pesan via WhatsApp</b>.";
+      if (q.includes("cara pesan") || q.includes("order") || q.includes("beli") || q.includes("wa")) {
+        return `🛒 <b>Cara Pemesanan:</b><br>1. Tekan <b>+ Tambah</b> pada produk.<br>2. Tekan <b>Lihat Keranjang</b>.<br>3. Isi alamat & metode bayar lalu klik <b>Pesan via WhatsApp</b> (langsung ke WA Penjual ${escapeHTML(namaToko)} — ${escapeHTML(tampilNomor)}).`;
       }
       const kataKunci = q.split(/\s+/).filter((w) => w.length >= 3 && !["info", "harga", "stok", "berapa", "ada", "yang", "dan", "untuk", "apa"].includes(w));
       const cocok = kataKunci.length
@@ -1163,11 +1224,11 @@ INFO LAYANAN & ONGKIR DEPOK:
         const uk = p.berat_isi ? ` (${escapeHTML(p.berat_isi)})` : "";
         return `• <b>${escapeHTML(p.nama)}</b>${uk} — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}`;
       }).join("<br>");
-      return `${judul}<br>${baris}`;
+      return `${judul}<br>${baris}<br><br>Untuk tanya langsung/order, tekan tombol <b>Teruskan ke WA Penjual (${escapeHTML(tampilNomor)})</b>.`;
     }
 
     async function panggilCSGemini(pertanyaan) {
-      const systemText = bangunKonteksKatalogUntukAI();
+      const systemText = bangunKonteksKatalogUntukAI(pertanyaan);
       const history = riwayatChatCS.slice(-6);
       const resProxy = await fetch(CS_PROXY_ENDPOINT, {
         method: "POST",
@@ -1191,9 +1252,7 @@ INFO LAYANAN & ONGKIR DEPOK:
       if (!teks) return;
       inp.value = "";
       tambahBalonUser(teks);
-
-      const waLink = document.getElementById("btnTeruskanWACS");
-      if (waLink) waLink.href = `https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent("Assalamu'alaikum Admin Toko Berkah Limo, saya mau tanya: " + teks)}`;
+      sinkronkanTombolWaCS(teks);
 
       const typingId = "csTyping_" + Date.now();
       tambahBalonBot("⏳ <i>CS Pintar sedang menyiapkan jawaban...</i>", typingId);
@@ -1244,7 +1303,6 @@ INFO LAYANAN & ONGKIR DEPOK:
       bukaEditDariDaftar(window.produkAktifId);
     }
 
-    function salinSQLSupabase() { navigator.clipboard?.writeText(document.getElementById("sqlSchemaPreview").textContent).catch(() => {}); }
     async function simpanDanMuatSupabase() {
       const url = document.getElementById("inputSupabaseUrl").value.trim().replace(/\/+$/, "");
       const key = document.getElementById("inputSupabaseKey").value.trim();
@@ -1265,6 +1323,9 @@ INFO LAYANAN & ONGKIR DEPOK:
       updateBarKeranjang();
       const sb = getSbConfig();
       if (sb.url && sb.key) await muatProdukDariSupabase(sb.url, sb.key, false);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
     });
   </script>
 </body>
