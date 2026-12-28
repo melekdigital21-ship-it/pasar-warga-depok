@@ -2187,10 +2187,7 @@ async function simpanProdukPenjual() {
         const badCol = match[1];
         if (!(badCol in payloadAktif)) break;
         delete payloadAktif[badCol];
-        hasilPatch = await patchProdukAman(endpoint, sb.key, payloadAktif);
-      }
-
-      if (!hasilPatch.ok) {
+       if (!hasilPatch.ok) {
         const detail =
           (hasilPatch.json &&
             (hasilPatch.json.message || hasilPatch.json.error_description || hasilPatch.json.hint)) ||
@@ -2213,6 +2210,19 @@ async function simpanProdukPenjual() {
       const textInsert = await resInsert.text().catch(() => '');
       if (!resInsert.ok) throw new Error(textInsert || `HTTP ${resInsert.status}`);
       alert('Produk berhasil ditambahkan!');
+    }
+
+    tutupAuthModal();
+    location.reload();
+  } catch (err) {
+    alert('Error: ' + (err && err.message ? err.message : String(err)));
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '💾 Simpan & Tayangkan Produk';
+    }
+  }
+}
     }
 
     tutupAuthModal();
