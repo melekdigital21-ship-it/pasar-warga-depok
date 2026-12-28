@@ -146,7 +146,7 @@
             <span id="supabaseStatusDot" class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
             <span id="supabaseStatusText" class="text-xs sm:text-sm font-extrabold text-amber-900 truncate">Mode Lokal (Data Contoh Depok)</span>
           </div>
-          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-700 shrink-0" id="supabaseCountText">6 Produk</span>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-700 shrink-0" id="supabaseCountText">1 Produk</span>
         </div>
         <div class="space-y-3">
           <div>
@@ -167,11 +167,13 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-[#FDE047]">RLS Policy SQL (Jika PATCH/DELETE Kosong)</span>
             <button type="button" onclick="salinSQLSupabase()" id="btnSalinSQL" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">📋 Salin SQL</button>
           </div>
-          <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">CREATE POLICY IF NOT EXISTS "Publik update produk"
-ON public.products FOR UPDATE USING (true) WITH CHECK (true);
+          <pre id="sqlSchemaPreview" class="text-[10px] leading-relaxed font-mono text-emerald-200 overflow-x-auto max-h-40 whitespace-pre bg-slate-950/70 p-2.5 rounded-xl border border-slate-700">DROP POLICY IF EXISTS "Publik update produk" ON public.products;
+CREATE POLICY "Publik update produk"
+ON public.products FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY IF NOT EXISTS "Publik hapus produk"
-ON public.products FOR DELETE USING (true);</pre>
+DROP POLICY IF EXISTS "Publik hapus produk" ON public.products;
+CREATE POLICY "Publik hapus produk"
+ON public.products FOR DELETE TO anon, authenticated USING (true);</pre>
         </div>
         <p id="notifSupabaseModal" class="hidden text-xs font-semibold rounded-xl px-3 py-2 border text-center"></p>
       </div>
@@ -369,10 +371,17 @@ ON public.products FOR DELETE USING (true);</pre>
               <label class="block text-xs font-semibold mb-1">Kategori *</label>
               <select id="pKategori" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
                 <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
-                <option value="Kebersihan Rumah">Kebersihan Rumah</option>
-                <option value="Sembako & Bumbu">Sembako &amp; Bumbu</option>
-                <option value="Fashion & Kerajinan">Fashion &amp; Kerajinan</option>
-                <option value="Jasa & Lainnya">Jasa &amp; Lainnya</option>
+                <option value="Kebersihan & Sabun Organik">Kebersihan &amp; Sabun Organik</option>
+                <option value="Kesehatan, Herbal & Perawatan">Kesehatan, Herbal &amp; Perawatan</option>
+                <option value="Sembako & Bahan Masak">Sembako &amp; Bahan Masak</option>
+                <option value="Fashion, Busana & Aksesoris">Fashion, Busana &amp; Aksesoris</option>
+                <option value="Kerajinan & Dekorasi">Kerajinan &amp; Dekorasi</option>
+                <option value="Perlengkapan Rumah & Dapur">Perlengkapan Rumah &amp; Dapur</option>
+                <option value="Elektronik & Aksesoris HP">Elektronik &amp; Aksesoris HP</option>
+                <option value="Bayi, Anak & Mainan">Bayi, Anak &amp; Mainan</option>
+                <option value="Pertanian, Tanaman & Peliharaan">Pertanian, Tanaman &amp; Peliharaan</option>
+                <option value="Jasa & Antarwarga">Jasa &amp; Antarwarga</option>
+                <option value="Lainnya">Lainnya</option>
               </select>
             </div>
             <div class="space-y-1.5">
@@ -454,15 +463,28 @@ ON public.products FOR DELETE USING (true);</pre>
     const NOMOR_WA_ADMIN = "6283811782111";
     const SB_URL_KEY = "pwd_supabase_url_v1";
     const SB_ANON_KEY = "pwd_supabase_anon_key_v1";
-    const LOCAL_ORDERS_KEY = "pwd_local_orders_v1";
     const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
 
-    const daftarKategori = ["Semua", "Kebersihan", "Kuliner", "Minuman", "Herbal"];
+    const daftarKategori = [
+      "Semua",
+      "Makanan & Minuman",
+      "Kebersihan & Sabun Organik",
+      "Kesehatan, Herbal & Perawatan",
+      "Sembako & Bahan Masak",
+      "Fashion, Busana & Aksesoris",
+      "Kerajinan & Dekorasi",
+      "Perlengkapan Rumah & Dapur",
+      "Elektronik & Aksesoris HP",
+      "Bayi, Anak & Mainan",
+      "Pertanian, Tanaman & Peliharaan",
+      "Jasa & Antarwarga",
+      "Lainnya"
+    ];
     let kategoriAktif = "Semua";
 
     const defaultProdukLokal = [
-      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
+      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan & Sabun Organik", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
     ];
 
     let produkList = [...defaultProdukLokal];
@@ -473,7 +495,7 @@ ON public.products FOR DELETE USING (true);</pre>
     let csSudahDisapa = false;
     let tempPhone = "";
     let tempPin = "";
-    let currentMap, currentMarker, activeLabelKoord;
+    let currentMap, currentMarker;
     let mediaHasilKompres = null;
     window.penjualTerverifikasi = false;
     window.idProdukDiedit = null;
@@ -495,13 +517,43 @@ ON public.products FOR DELETE USING (true);</pre>
     }
     function formatRupiah(a) { return "Rp" + Number(a || 0).toLocaleString("id-ID"); }
     function escapeHTML(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-    function pilihIkonKategori(k) {
-      const s = (k || "").toLowerCase();
-      if (s.includes("bersih") || s.includes("sabun")) return { ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" };
-      if (s.includes("herbal")) return { ikon: "🍵", warnaBg: "bg-amber-50 border-amber-200" };
-      if (s.includes("minum")) return { ikon: "🍋", warnaBg: "bg-yellow-50 border-yellow-200" };
-      return { ikon: "🍽️", warnaBg: "bg-orange-50 border-orange-200" };
+
+    function normalisasiKategoriFilter(kat) {
+      const s = String(kat || "").toLowerCase().trim();
+      if (!s || s === "semua") return "Semua";
+      if (s.includes("bersih") || s.includes("sabun") || s.includes("lerak")) return "Kebersihan & Sabun Organik";
+      if (s.includes("herbal") || s.includes("sehat") || s.includes("mawar") || s.includes("rawat")) return "Kesehatan, Herbal & Perawatan";
+      if (s.includes("sembako") || s.includes("bumbu") || s.includes("masak")) return "Sembako & Bahan Masak";
+      if (s.includes("fashion") || s.includes("busana") || s.includes("baju")) return "Fashion, Busana & Aksesoris";
+      if (s.includes("kerajinan") || s.includes("kriya") || s.includes("dekor")) return "Kerajinan & Dekorasi";
+      if (s.includes("dapur") || s.includes("perlengkapan rumah")) return "Perlengkapan Rumah & Dapur";
+      if (s.includes("elektronik") || s.includes("hp")) return "Elektronik & Aksesoris HP";
+      if (s.includes("bayi") || s.includes("anak") || s.includes("mainan")) return "Bayi, Anak & Mainan";
+      if (s.includes("tani") || s.includes("tanaman") || s.includes("hewan") || s.includes("peliharaan")) return "Pertanian, Tanaman & Peliharaan";
+      if (s.includes("jasa") || s.includes("antar")) return "Jasa & Antarwarga";
+      if (s.includes("makanan") || s.includes("minuman") || s.includes("kuliner") || s.includes("minum")) return "Makanan & Minuman";
+      return "Lainnya";
     }
+
+    function pilihIkonKategori(k) {
+      const grup = normalisasiKategoriFilter(k);
+      const map = {
+        "Makanan & Minuman": { ikon: "🍽️", warnaBg: "bg-orange-50 border-orange-200" },
+        "Kebersihan & Sabun Organik": { ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" },
+        "Kesehatan, Herbal & Perawatan": { ikon: "🌿", warnaBg: "bg-teal-50 border-teal-200" },
+        "Sembako & Bahan Masak": { ikon: "🌾", warnaBg: "bg-amber-50 border-amber-200" },
+        "Fashion, Busana & Aksesoris": { ikon: "👗", warnaBg: "bg-rose-50 border-rose-200" },
+        "Kerajinan & Dekorasi": { ikon: "🏺", warnaBg: "bg-yellow-50 border-yellow-200" },
+        "Perlengkapan Rumah & Dapur": { ikon: "🏠", warnaBg: "bg-lime-50 border-lime-200" },
+        "Elektronik & Aksesoris HP": { ikon: "🔌", warnaBg: "bg-sky-50 border-sky-200" },
+        "Bayi, Anak & Mainan": { ikon: "🧸", warnaBg: "bg-pink-50 border-pink-200" },
+        "Pertanian, Tanaman & Peliharaan": { ikon: "🌱", warnaBg: "bg-green-50 border-green-200" },
+        "Jasa & Antarwarga": { ikon: "🛵", warnaBg: "bg-cyan-50 border-cyan-200" },
+        "Lainnya": { ikon: "📦", warnaBg: "bg-slate-50 border-slate-200" }
+      };
+      return map[grup] || map["Lainnya"];
+    }
+
     function tampilkanSyncBanner(pesan, tipe = "info") {
       const el = document.getElementById("syncBanner");
       if (!el) return;
@@ -511,6 +563,7 @@ ON public.products FOR DELETE USING (true);</pre>
         : "mx-4 mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-800";
       setTimeout(() => el.classList.add("hidden"), 4500);
     }
+
     function updateIndikatorStatusSupabase(terhubung, ket) {
       isSupabaseConnected = terhubung;
       const count = document.getElementById("supabaseCountText");
@@ -745,11 +798,12 @@ ON public.products FOR DELETE USING (true);</pre>
       document.getElementById("authModal").classList.remove("hidden");
       tampilkanStep("stepFormPenjual", "Edit Produk");
       const setVal = (idEl, val) => { const el = document.getElementById(idEl); if (el) el.value = val ?? ""; };
+      const katDipakai = normalisasiKategoriFilter(p.kategori);
       setVal("input-wa-penjual", p.owner_phone || p.wa || NOMOR_WA_ADMIN);
       setVal("pNamaPemilik", p.owner_name || "");
       setVal("pNamaToko", p.nama_toko || p.toko || "");
       setVal("pNamaProduk", p.nama || "");
-      setVal("pKategori", p.kategori || "Makanan & Minuman");
+      setVal("pKategori", katDipakai === "Semua" ? "Lainnya" : katDipakai);
       setVal("pHarga", p.harga ?? 0);
       setVal("input-stok-produk", p.stok ?? 0);
       setVal("pBahan", p.bahan_baku || p.bahan || "");
@@ -850,7 +904,9 @@ ON public.products FOR DELETE USING (true);</pre>
 
     function renderProduk() {
       const c = document.getElementById("daftarProduk");
-      const list = kategoriAktif === "Semua" ? produkList : produkList.filter((p) => (p.kategori || "").toLowerCase() === kategoriAktif.toLowerCase());
+      const list = kategoriAktif === "Semua"
+        ? produkList
+        : produkList.filter((p) => normalisasiKategoriFilter(p.kategori) === kategoriAktif);
       c.innerHTML = list.map((p) => {
         const qty = keranjang[p.id] || 0;
         const aksi = qty === 0
