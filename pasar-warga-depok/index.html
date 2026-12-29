@@ -1170,16 +1170,53 @@
       return `<div class="mt-2"><a href="https://wa.me/${wa}?text=${encodeURIComponent(`Assalamu'alaikum ${namaToko}, saya mau tanya: ${pertanyaan}`)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold">${escapeHTML(teks)}</a></div>`;
     }
 
+    function tambahKeKeranjangDariCS(id, btnEl) {
+      ubahQty(id, 1);
+      if (btnEl) {
+        const labelAsli = btnEl.dataset.label || "+ Keranjang";
+        btnEl.textContent = "✓ Masuk";
+        btnEl.classList.remove("bg-[#EA580C]", "hover:bg-[#C2410C]");
+        btnEl.classList.add("bg-[#059669]");
+        setTimeout(() => {
+          btnEl.textContent = labelAsli;
+          btnEl.classList.remove("bg-[#059669]");
+          btnEl.classList.add("bg-[#EA580C]", "hover:bg-[#C2410C]");
+        }, 900);
+      }
+    }
+
     function formatDaftarHargaUkuran() {
       const sumber = getProdukAktif();
       if (!sumber.length) return "";
-      const baris = sumber.map((p) => {
-        const ukuran = p.berat_isi ? ` (${escapeHTML(p.berat_isi)})` : "";
-        const stok = Number(p.stok ?? 0) > 0 ? `Stok ${p.stok}` : "Habis";
-        const toko = p.nama_toko || p.toko || "";
-        return `• <b>${escapeHTML(p.nama)}</b>${ukuran} — <b>${formatRupiah(p.harga)}</b> (${stok}${toko ? ` • ${escapeHTML(toko)}` : ""})`;
-      }).join("<br>");
-      return `📦 <b>Daftar Harga &amp; Ukuran Katalog:</b><br>${baris}${buatTombolWaPenjualHtml("daftar harga & ukuran produk")}`;
+      const kartu = sumber.map((p) => {
+        const stokNum = Number(p.stok ?? 0);
+        const stokLabel = stokNum > 0 ? `Stok ${stokNum}` : "Habis";
+        const ukuranLabel = p.berat_isi ? ` • ${escapeHTML(p.berat_isi)}` : "";
+        const tokoLabel = p.nama_toko || p.toko || "";
+        const thumb = p.foto_url
+          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}\\'>${p.ikon || "📦"}</div>'" class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0" />`
+          : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}">${p.ikon || "📦"}</div>`;
+        const tombol = stokNum > 0
+          ? `<button type="button" data-label="+ Keranjang" onclick="tambahKeKeranjangDariCS(${p.id}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
+          : `<span class="shrink-0 px-2 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">Habis</span>`;
+        return `<div class="flex items-center gap-2.5 bg-[#FFFDF5] border border-emerald-100 rounded-xl p-2">` +
+          `${thumb}` +
+          `<div class="min-w-0 flex-1">` +
+            `<div class="text-xs font-extrabold text-gray-900 leading-snug">${escapeHTML(p.nama)}</div>` +
+            `<div class="text-[10px] text-gray-500 truncate">${escapeHTML(p.kategori)}${ukuranLabel}${tokoLabel ? ` • ${escapeHTML(tokoLabel)}` : ""}</div>` +
+            `<div class="flex items-center justify-between gap-1 mt-0.5">` +
+              `<span class="text-xs font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span>` +
+              `<span class="text-[10px] font-semibold text-gray-500">${stokLabel}</span>` +
+            `</div>` +
+          `</div>` +
+          `${tombol}` +
+        `</div>`;
+      }).join("");
+      return `<div class="space-y-2">` +
+        `<div class="text-xs font-extrabold text-[#047857]">📦 Katalog Lengkap Toko Berkah Limo:</div>` +
+        `<div class="space-y-2">${kartu}</div>` +
+        `<p class="text-xs text-gray-700 pt-1">Halo Kak, silakan pilih produk favoritnya dan klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p>` +
+      `</div>`;
     }
 
     function bukaModalCS() {
