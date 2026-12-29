@@ -260,6 +260,7 @@
               <button type="button" onclick="pakaiGPSPembeli()" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold">📍 Lokasi Saya</button>
             </div>
             <div id="mapCheckout" class="w-full h-40 rounded-xl border border-emerald-300 z-0"></div>
+            <p class="text-[10px] text-emerald-800/80">Tarif di atas estimasi awal; harga pasti mengikuti ojek online saat dipesan.</p>
             <div class="flex items-center justify-between text-[11px] font-semibold text-emerald-900">
               <span id="labelJarakOjol">Jarak: - km (Geser pin tujuan)</span>
               <span id="labelTarifOjol">Tarif: -</span>
@@ -1064,7 +1065,8 @@
     }
     function hitungTarifOjolDepok(km) {
       const jarakAman = Math.max(0.5, Number(km) || 0.5);
-      return Math.max(10000, Math.round((8000 + jarakAman * 2800) / 500) * 500);
+      // Estimasi kurir motor: biaya dasar Rp6.000 + Rp2.200/km (dibulatkan ke Rp500)
+      return Math.max(10000, Math.round((6000 + jarakAman * 2200) / 500) * 500);
     }
     async function ambilJarakRuteOSRM(tokoLat, tokoLng, destLat, destLng) {
       try {
@@ -1187,10 +1189,17 @@
       const kec = document.getElementById("kecamatanPembeli").value;
       const alamat = document.getElementById("alamatPembeli").value.trim() || "-";
       const bayar = document.querySelector('input[name="pembayaran"]:checked').value;
+      const mode = document.querySelector('input[name="pengiriman"]:checked').value;
       const ongkirTeks = document.getElementById("checkoutOngkir").textContent;
       const totalTeks = document.getElementById("checkoutTotal").textContent;
-      const infoJarak = jarakOjolKm ? ` (${toko.kecamatan} → ${kec}, ${jarakOjolKm} km)` : "";
-      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nOngkir${infoJarak}: ${ongkirTeks}\nTotal: ${totalTeks}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}`;
+      const infoJarak = mode === "antarwarga" && jarakOjolKm
+        ? ` (${toko.kecamatan} → ${kec}, ${jarakOjolKm} km${isRuteJalanRaya ? " rute" : " perkiraan"})`
+        : "";
+      const catatanOngkir = mode === "antarwarga"
+        ? "\n_Catatan: Ongkir di atas hanya estimasi awal; tarif final mengikuti aplikasi/driver saat pemesanan._"
+        : "";
+
+      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nEstimasi Ongkir${infoJarak}: ${ongkirTeks}\nEstimasi Total: ${totalTeks}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}${catatanOngkir}`;
       document.getElementById("teksPratinjauWA").textContent = teksPesanWATerakhir;
       document.getElementById("linkKirimWA").href = `https://wa.me/${waTujuan}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
       const m = document.getElementById("modalPratinjauWA"); m.classList.remove("hidden"); m.classList.add("flex");
