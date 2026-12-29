@@ -1045,7 +1045,6 @@
           lineCheckout = L.polyline([[toko.lat, toko.lng], [lat, lng]], { color: "#EA580C", dashArray: "5,6" }).addTo(mapCheckout);
           const km = hitungJarakKm(toko.lat, toko.lng, lat, lng);
           jarakOjolKm = Number(km.toFixed(1));
-          // Tarif dasar Rp8.000 + Rp2.500/km (dibulatkan ke Rp500)
           ongkirOjolPeta = Math.max(8000, Math.round((8000 + km * 2500) / 500) * 500);
           document.getElementById("labelJarakOjol").textContent = `Jarak: ${jarakOjolKm} km (Geser pin tujuan)`;
           document.getElementById("labelTarifOjol").textContent = `Tarif: ± ${formatRupiah(ongkirOjolPeta)}`;
@@ -1113,11 +1112,11 @@
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
-    /* ================= CS PINTAR (Baca Semua Field + Fallback WA Penjual) ================= */
+    /* ================= CS PINTAR (Akurat & Anti-Halusinasi) ================= */
     function cariProdukLengkap(pertanyaan) {
       const sumber = getProdukAktif();
       const q = String(pertanyaan || "").toLowerCase();
-      const stopWords = new Set(["ada","kah","apa","berapa","harga","stok","info","yang","dan","untuk","nya","kak","min","dong","bisa","jual","beli","produk"]);
+      const stopWords = new Set(["ada","kah","apa","berapa","harga","stok","info","yang","dan","untuk","nya","kak","min","dong","bisa","jual","beli","produk","daftar","ukuran","list"]);
       const tokens = q.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(w));
       if (!tokens.length) return [];
       return sumber.filter((p) => {
@@ -1147,6 +1146,24 @@
       const pesan = `Assalamu'alaikum ${namaToko}, saya mau tanya dari Pasar Warga Depok: ${pertanyaan || "info produk"}`;
       waLink.href = `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;
       waLink.innerHTML = `<span>💬</span><span>Teruskan ke WA Penjual (${escapeHTML(tampilNomor)})</span>`;
+    }
+
+    function buatTombolWaPenjualHtml(pertanyaan, label = "") {
+      const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
+      const teks = label || `💬 Tanya WA Penjual (${tampilNomor})`;
+      return `<div class="mt-2"><a href="https://wa.me/${wa}?text=${encodeURIComponent(`Assalamu'alaikum ${namaToko}, saya mau tanya: ${pertanyaan}`)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold">${escapeHTML(teks)}</a></div>`;
+    }
+
+    function formatDaftarHargaUkuran() {
+      const sumber = getProdukAktif();
+      if (!sumber.length) return "";
+      const baris = sumber.map((p) => {
+        const ukuran = p.berat_isi ? ` (${escapeHTML(p.berat_isi)})` : "";
+        const stok = Number(p.stok ?? 0) > 0 ? `Stok ${p.stok}` : "Habis";
+        const toko = p.nama_toko || p.toko || "";
+        return `• <b>${escapeHTML(p.nama)}</b>${ukuran} — <b>${formatRupiah(p.harga)}</b> (${stok}${toko ? ` • ${escapeHTML(toko)}` : ""})`;
+      }).join("<br>");
+      return `📦 <b>Daftar Harga &amp; Ukuran Katalog:</b><br>${baris}${buatTombolWaPenjualHtml("daftar harga & ukuran produk")}`;
     }
 
     function bukaModalCS() {
@@ -1179,15 +1196,15 @@
       const daftar = sumber.map((p, idx) =>
         `${idx + 1}. Nama: ${p.nama} | Kategori: ${p.kategori} | Ukuran: ${p.berat_isi || "-"} | Harga: ${formatRupiah(p.harga)} | Stok: ${p.stok} | Toko: ${p.toko} (${p.kecamatan}) | WA Penjual: ${normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN)} | Deskripsi: ${p.deskripsi} | Bahan: ${p.bahan} | Manfaat: ${p.manfaat} | Halal: ${p.nomor_halal || "-"}`
       ).join("\n");
-      return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah. Jika produk/detail tidak ditemukan atau stok 0, jelaskan singkat lalu arahkan ke WA Penjual (${namaToko} - ${tampilNomor}), JANGAN ke WA Admin.\n\nKATALOG:\n${daftar}`;
+      return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah. DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
     }
 
     function jawabLokalCerdas(pertanyaan) {
-      const sumber = getProdukAktif();
-      const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
-      const q = pertanyaan.toLowerCase();
-      const waBtn = `<div class="mt-2"><a href="https://wa.me/${wa}?text=${encodeURIComponent(`Assalamu'alaikum ${namaToko}, saya mau tanya: ${pertanyaan}`)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-extrabold">💬 Tanya WA Penjual (${escapeHTML(tampilNomor)})</a></div>`;
-
+      const q = String(pertanyaan || "").toLowerCase();
+      if (/daftar harga|harga & ukuran|list harga/i.test(q)) {
+        const daftar = formatDaftarHargaUkuran();
+        if (daftar) return daftar;
+      }
       if (q.includes("ongkir") || q.includes("kirim") || q.includes("antar")) {
         return "🚚 <b>Ongkir Depok:</b> Limo ±Rp8–12rb, Cinere/Sawangan ±Rp12–18rb, Pancoran Mas/Beji/Bojongsari ±Rp16–24rb, Cilodong/Sukmajaya ±Rp20–30rb, Cimanggis/Tapos ±Rp25–38rb. Ambil di Toko: <b>Gratis</b>.";
       }
@@ -1196,21 +1213,38 @@
       }
       const cocok = cariProdukLengkap(pertanyaan);
       if (!cocok.length) {
-        return `Mohon maaf, info untuk <b>"${escapeHTML(pertanyaan)}"</b> belum tercatat lengkap di katalog kami. Silakan langsung hubungi penjualnya:${waBtn}`;
+        return `Mohon maaf, info untuk <b>"${escapeHTML(pertanyaan)}"</b> belum tercatat lengkap di katalog kami. Silakan langsung hubungi penjualnya:${buatTombolWaPenjualHtml(pertanyaan)}`;
       }
       const kartu = cocok.slice(0, 3).map((p) =>
         `• <b>${escapeHTML(p.nama)}</b> (${escapeHTML(p.berat_isi || "-")}) — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br>` +
         `  <i>Bahan:</i> ${escapeHTML(p.bahan)} | <i>Manfaat:</i> ${escapeHTML(p.manfaat)}<br>` +
         `  <i>Deskripsi:</i> ${escapeHTML(p.deskripsi)}`
       ).join("<br><br>");
-      return `${kartu}${waBtn}`;
+      return `${kartu}${buatTombolWaPenjualHtml(pertanyaan)}`;
     }
 
     async function panggilCSGemini(pertanyaan) {
+      const sumber = getProdukAktif();
       const res = await fetch(CS_PROXY_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: pertanyaan, systemInstruction: bangunKonteksKatalogUntukAI(pertanyaan), history: riwayatChatCS.slice(-6) })
+        body: JSON.stringify({
+          message: pertanyaan,
+          systemInstruction: bangunKonteksKatalogUntukAI(pertanyaan),
+          catalog: sumber.map((p) => ({
+            nama: p.nama,
+            kategori: p.kategori,
+            ukuran: p.berat_isi || "-",
+            harga: p.harga,
+            stok: p.stok,
+            toko: p.nama_toko || p.toko || "",
+            wa_penjual: normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN),
+            deskripsi: p.deskripsi,
+            bahan: p.bahan,
+            manfaat: p.manfaat
+          })),
+          history: riwayatChatCS.slice(-6)
+        })
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json().catch(() => ({}));
@@ -1227,15 +1261,28 @@
       tambahBalonUser(teks);
       sinkronkanTombolWaCS(teks);
 
+      if (/daftar harga|harga & ukuran|list harga/i.test(teks)) {
+        const daftarHtml = formatDaftarHargaUkuran();
+        if (daftarHtml) {
+          tambahBalonBot(daftarHtml);
+          return;
+        }
+      }
+
       const typingId = "csTyping_" + Date.now();
       tambahBalonBot("⏳ <i>CS Pintar sedang memeriksa katalog...</i>", typingId);
       if (btn) btn.disabled = true;
       try {
         const jawabanAI = await panggilCSGemini(teks);
+        const salahKonteks = /belum tersedia|data produk.*kosong|tidak ada data|wa admin|0838-1178-2111/i.test(jawabanAI);
+        if (salahKonteks && getProdukAktif().length > 0) {
+          document.getElementById(typingId).innerHTML = jawabLokalCerdas(teks);
+          return;
+        }
+
         riwayatChatCS.push({ role: "user", parts: [{ text: teks }] }, { role: "model", parts: [{ text: jawabanAI }] });
-        const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(teks);
         const perluWa = /tidak ada|belum tersedia|tidak ditemukan|habis|stok 0|hubungi/i.test(jawabanAI);
-        const extraWa = perluWa ? `<div class="mt-2"><a href="https://wa.me/${wa}?text=${encodeURIComponent(`Assalamu'alaikum ${namaToko}, saya mau tanya: ${teks}`)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-extrabold">💬 Tanya WA Penjual (${escapeHTML(tampilNomor)})</a></div>` : "";
+        const extraWa = perluWa ? buatTombolWaPenjualHtml(teks) : "";
         document.getElementById(typingId).innerHTML = formatBalasanCS(jawabanAI) + extraWa;
       } catch (_) {
         document.getElementById(typingId).innerHTML = jawabLokalCerdas(teks);
