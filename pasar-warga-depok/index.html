@@ -202,14 +202,11 @@
       <div class="bg-white border-t border-gray-100 px-3 pt-2.5 pb-2 shrink-0">
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="csQuickChips"></div>
       </div>
-      <div class="bg-white px-3 pb-3 pt-1 border-t border-gray-100 space-y-2 shrink-0">
+      <div class="bg-white px-3 pb-3 pt-2 border-t border-gray-100 shrink-0">
         <form onsubmit="event.preventDefault(); kirimPesanCS();" class="flex items-center gap-2">
           <input type="text" id="csInput" placeholder="Tanya harga, bahan, manfaat, stok, ongkir..." autocomplete="off" class="flex-1 px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl">
           <button type="submit" id="btnKirimCS" class="px-4 py-2.5 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shrink-0">Kirim</button>
         </form>
-        <a id="btnTeruskanWACS" href="https://wa.me/6283811782111" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 bg-[#FFF7ED] hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5">
-          <span>💬</span><span>Teruskan ke WA Penjual</span>
-        </a>
       </div>
     </div>
   </div>
@@ -462,7 +459,7 @@
   </div>
 
   <!-- Modal Detail Produk -->
-  <div id="modal-detail-produk" class="fixed inset-0 z-[90] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) tutupDetailProduk()">
+  <div id="modal-detail-produk" class="fixed inset-0 z-[110] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) tutupDetailProduk()">
     <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
       <div class="relative bg-black shrink-0">
         <button type="button" onclick="tutupDetailProduk()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/95 text-gray-900 font-extrabold text-lg flex items-center justify-center shadow-lg">✕</button>
@@ -602,6 +599,10 @@
     }
     function formatRupiah(a) { return "Rp" + Number(a || 0).toLocaleString("id-ID"); }
     function escapeHTML(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function formatIdJs(id) {
+      const str = String(id ?? "");
+      return /^\d+$/.test(str) ? str : `'${str.replace(/'/g, "\\'")}'`;
+    }
 
     function normalisasiKategoriFilter(kat) {
       const s = String(kat || "").toLowerCase().trim();
@@ -845,8 +846,8 @@
       }
       if (tampilkanSemua) list = produkList;
       wrap.innerHTML = list.map((p) => {
-        const btnEdit = window.penjualTerverifikasi ? `<button type="button" onclick="bukaEditDariDaftar('${String(p.id)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold text-[11px]">Edit</button>` : `<span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Kunci PIN</span>`;
-        const btnHapus = window.penjualTerverifikasi ? `<button type="button" onclick="hapusProdukPenjual('${String(p.id)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-600 text-white font-extrabold text-[11px]">Hapus</button>` : "";
+        const btnEdit = window.penjualTerverifikasi ? `<button type="button" onclick="bukaEditDariDaftar(${formatIdJs(p.id)})" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold text-[11px]">Edit</button>` : `<span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Kunci PIN</span>`;
+        const btnHapus = window.penjualTerverifikasi ? `<button type="button" onclick="hapusProdukPenjual(${formatIdJs(p.id)})" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-600 text-white font-extrabold text-[11px]">Hapus</button>` : "";
         return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-emerald-100"><div class="min-w-0"><div class="font-bold text-gray-900 truncate">${escapeHTML(p.nama)}</div><div class="text-[11px] text-gray-600">Stok: ${p.stok ?? 0} • ${formatRupiah(p.harga)}</div></div><div class="flex items-center gap-1.5 shrink-0">${btnEdit}${btnHapus}</div></div>`;
       }).join("");
     }
@@ -991,14 +992,15 @@
         return;
       }
       c.innerHTML = list.map((p) => {
+        const idJs = formatIdJs(p.id);
         const qty = keranjang[p.id] || 0;
         const aksi = qty === 0
-          ? `<button type="button" onclick="ubahQty(${p.id}, 1)" class="w-full py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold rounded-xl">+ Tambah</button>`
-          : `<div class="w-full flex items-center justify-between bg-orange-50 border-2 border-[#EA580C] rounded-xl p-0.5"><button type="button" onclick="ubahQty(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="font-extrabold text-xs">${qty}</span><button type="button" onclick="ubahQty(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
+          ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold rounded-xl">+ Tambah</button>`
+          : `<div class="w-full flex items-center justify-between bg-orange-50 border-2 border-[#EA580C] rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="font-extrabold text-xs">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
         const mediaGrid = p.foto_url
           ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-cover" />`
           : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
-        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${p.id})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${p.id})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
+        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
       }).join("");
     }
 
@@ -1155,20 +1157,9 @@
       return { wa, tampilNomor, namaToko, produk: target };
     }
 
-    function sinkronkanTombolWaCS(pertanyaan = "") {
-      const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
-      const waLink = document.getElementById("btnTeruskanWACS");
-      if (!waLink) return;
-      const pesan = `Assalamu'alaikum ${namaToko}, saya mau tanya dari Pasar Warga Depok: ${pertanyaan || "info produk"}`;
-      waLink.href = `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;
-      waLink.innerHTML = `<span>💬</span><span>Teruskan ke WA Penjual (${escapeHTML(tampilNomor)})</span>`;
-    }
+    function sinkronkanTombolWaCS() {}
 
-    function buatTombolWaPenjualHtml(pertanyaan, label = "") {
-      const { wa, tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
-      const teks = label || `💬 Tanya WA Penjual (${tampilNomor})`;
-      return `<div class="mt-2"><a href="https://wa.me/${wa}?text=${encodeURIComponent(`Assalamu'alaikum ${namaToko}, saya mau tanya: ${pertanyaan}`)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold">${escapeHTML(teks)}</a></div>`;
-    }
+    function buatTombolWaPenjualHtml() { return ""; }
 
     function tambahKeKeranjangDariCS(id, btnEl) {
       ubahQty(id, 1);
@@ -1185,10 +1176,16 @@
       }
     }
 
+    function bukaDetailProdukDariCS(id) {
+      tutupModal("modalCS");
+      bukaDetailProduk(id);
+    }
+
     function formatDaftarHargaUkuran() {
       const sumber = getProdukAktif();
       if (!sumber.length) return "";
       const kartu = sumber.map((p) => {
+        const idJs = formatIdJs(p.id);
         const stokNum = Number(p.stok ?? 0);
         const stokLabel = stokNum > 0 ? `Stok ${stokNum}` : "Habis";
         const ukuranLabel = p.berat_isi ? ` • ${escapeHTML(p.berat_isi)}` : "";
@@ -1197,12 +1194,12 @@
           ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}\\'>${p.ikon || "📦"}</div>'" class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0" />`
           : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}">${p.ikon || "📦"}</div>`;
         const tombol = stokNum > 0
-          ? `<button type="button" data-label="+ Keranjang" onclick="tambahKeKeranjangDariCS(${p.id}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
+          ? `<button type="button" data-label="+ Keranjang" onclick="event.stopPropagation(); tambahKeKeranjangDariCS(${idJs}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
           : `<span class="shrink-0 px-2 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">Habis</span>`;
-        return `<div class="flex items-center gap-2.5 bg-[#FFFDF5] border border-emerald-100 rounded-xl p-2">` +
+        return `<div role="button" tabindex="0" onclick="bukaDetailProdukDariCS(${idJs})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bukaDetailProdukDariCS(${idJs});}" class="flex items-center gap-2.5 bg-[#FFFDF5] hover:bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 cursor-pointer transition">` +
           `${thumb}` +
           `<div class="min-w-0 flex-1">` +
-            `<div class="text-xs font-extrabold text-gray-900 leading-snug">${escapeHTML(p.nama)}</div>` +
+            `<div class="text-xs font-extrabold text-gray-900 leading-snug underline decoration-emerald-300/80 underline-offset-2">${escapeHTML(p.nama)}</div>` +
             `<div class="text-[10px] text-gray-500 truncate">${escapeHTML(p.kategori)}${ukuranLabel}${tokoLabel ? ` • ${escapeHTML(tokoLabel)}` : ""}</div>` +
             `<div class="flex items-center justify-between gap-1 mt-0.5">` +
               `<span class="text-xs font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span>` +
@@ -1213,9 +1210,9 @@
         `</div>`;
       }).join("");
       return `<div class="space-y-2">` +
-        `<div class="text-xs font-extrabold text-[#047857]">📦 Katalog Lengkap Toko Berkah Limo:</div>` +
+        `<div class="text-xs font-extrabold text-[#047857]">📦 Katalog Lengkap Toko Berkah Limo <span class="font-semibold text-gray-500">(ketuk produk untuk lihat detail)</span>:</div>` +
         `<div class="space-y-2">${kartu}</div>` +
-        `<p class="text-xs text-gray-700 pt-1">Halo Kak, silakan pilih produk favoritnya dan klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p>` +
+        `<p class="text-xs text-gray-700 pt-1">Halo Kak, silakan ketuk produk untuk melihat detailnya atau klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p>` +
       `</div>`;
     }
 
@@ -1224,7 +1221,7 @@
       sinkronkanTombolWaCS();
       if (!csSudahDisapa) {
         document.getElementById("csQuickChips").innerHTML = daftarChipCS.map((l) => `<button type="button" onclick="kirimChipCS('${l}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#047857] border border-emerald-200">${l}</button>`).join("");
-        tambahBalonBot("Assalamu'alaikum! CS Pintar sudah membaca seluruh katalog (nama, deskripsi, bahan, manfaat, harga, stok). Jika ada detail yang belum terjawab, saya arahkan ke WA Penjual.");
+        tambahBalonBot("Assalamu'alaikum! CS Pintar sudah membaca seluruh katalog (nama, deskripsi, bahan, manfaat, harga, stok). Silakan pilih produk atau tanya langsung di sini.");
         csSudahDisapa = true;
       }
     }
@@ -1258,6 +1255,9 @@
         const daftar = formatDaftarHargaUkuran();
         if (daftar) return daftar;
       }
+      if (/cara pesan|order|checkout/i.test(q)) {
+        return "🛒 <b>Cara Pesan:</b><br>1. Ketuk produk untuk lihat detail atau klik <b>+ Keranjang</b>.<br>2. Buka menu <b>Keranjang</b> di bar bawah.<br>3. Isi nama, kecamatan/pin peta ongkir, pilih <b>COD</b> atau <b>Transfer</b>, lalu klik <b>Pesan via WhatsApp</b>.<br>Halo Kak, yuk mulai belanja produk pilihanmu!";
+      }
       if (q.includes("ongkir") || q.includes("kirim") || q.includes("antar")) {
         return "🚚 <b>Ongkir Depok:</b> Limo ±Rp8–12rb, Cinere/Sawangan ±Rp12–18rb, Pancoran Mas/Beji/Bojongsari ±Rp16–24rb, Cilodong/Sukmajaya ±Rp20–30rb, Cimanggis/Tapos ±Rp25–38rb. Ambil di Toko: <b>Gratis</b>.";
       }
@@ -1266,15 +1266,15 @@
       }
       const cocok = cariProdukLengkap(pertanyaan);
       if (!cocok.length) {
-        const daftarRingkas = getProdukAktif().slice(0, 5).map((p) => `• <b>${escapeHTML(p.nama)}</b> — ${formatRupiah(p.harga)}`).join("<br>");
-        return `Untuk <b>"${escapeHTML(pertanyaan)}"</b> belum ada kecocokan persis di katalog aktif. Produk yang sedang tampil:<br>${daftarRingkas}${buatTombolWaPenjualHtml(pertanyaan)}`;
+        const daftarRingkas = getProdukAktif().slice(0, 5).map((p) => `<button type="button" onclick="bukaDetailProdukDariCS(${formatIdJs(p.id)})" class="text-left underline font-bold text-[#047857]">${escapeHTML(p.nama)}</button> — ${formatRupiah(p.harga)}`).join("<br>");
+        return `Untuk <b>"${escapeHTML(pertanyaan)}"</b> belum ada kecocokan persis di katalog aktif. Produk yang sedang tampil:<br>${daftarRingkas}`;
       }
       const kartu = cocok.slice(0, 3).map((p) =>
-        `• <b>${escapeHTML(p.nama)}</b> (${escapeHTML(p.berat_isi || "-")}) — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br>` +
+        `• <button type="button" onclick="bukaDetailProdukDariCS(${formatIdJs(p.id)})" class="underline font-extrabold text-[#047857]">${escapeHTML(p.nama)}</button> (${escapeHTML(p.berat_isi || "-")}) — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br>` +
         `  <i>Bahan:</i> ${escapeHTML(p.bahan)} | <i>Manfaat:</i> ${escapeHTML(p.manfaat)}<br>` +
         `  <i>Deskripsi:</i> ${escapeHTML(p.deskripsi)}`
       ).join("<br><br>");
-      return `${kartu}${buatTombolWaPenjualHtml(pertanyaan)}`;
+      return `${kartu}`;
     }
 
     async function panggilCSGemini(pertanyaan) {
@@ -1322,6 +1322,10 @@
           return;
         }
       }
+      if (/cara pesan|order|checkout/i.test(teks)) {
+        tambahBalonBot(jawabLokalCerdas(teks));
+        return;
+      }
 
       const typingId = "csTyping_" + Date.now();
       tambahBalonBot("⏳ <i>CS Pintar sedang memeriksa katalog...</i>", typingId);
@@ -1335,9 +1339,7 @@
         }
 
         riwayatChatCS.push({ role: "user", parts: [{ text: teks }] }, { role: "model", parts: [{ text: jawabanAI }] });
-        const perluWa = /tidak ada|belum tersedia|tidak ditemukan|habis|stok 0|hubungi/i.test(jawabanAI);
-        const extraWa = perluWa ? buatTombolWaPenjualHtml(teks) : "";
-        document.getElementById(typingId).innerHTML = formatBalasanCS(jawabanAI) + extraWa;
+        document.getElementById(typingId).innerHTML = formatBalasanCS(jawabanAI);
       } catch (_) {
         document.getElementById(typingId).innerHTML = jawabLokalCerdas(teks);
       } finally {
