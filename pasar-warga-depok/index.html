@@ -726,7 +726,7 @@
             toko: item.nama_toko || item.store_name || "Toko Berkah Limo",
             kecamatan: item.kecamatan || "Limo",
             wa: item.owner_phone || NOMOR_WA_ADMIN,
-            deskripsi: item.description || item.keunggulan || "Produk UMKM Depok.",
+            deskripsi: item.description || item.deskripsi_produk || item.keunggulan || "Produk UMKM Depok.",
             bahan: item.bahan_baku || item.bahan || "-",
             manfaat: item.keunggulan || item.manfaat || "-",
             foto_url: fotoFix,
@@ -1112,20 +1112,36 @@
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
-    /* ================= CS PINTAR (Akurat & Anti-Halusinasi) ================= */
+    /* ================= CS PINTAR (Fuzzy Match + Sinonim + Akurat) ================= */
+    function normMatch(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function perluasTokenPertanyaan(pertanyaan) {
+      const q = String(pertanyaan || "").toLowerCase();
+      const stopWords = new Set(["ada","kah","apa","berapa","harga","stok","info","yang","dan","untuk","nya","kak","min","dong","bisa","jual","beli","produk","daftar","ukuran","list","tentang"]);
+      const base = q.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(w));
+      const expanded = new Set(base);
+      const qNorm = normMatch(q);
+      if (qNorm.includes("sapir") || qNorm.includes("lerak")) {
+        ["sapir", "sapircling", "lerak", "sabun", "cuci", "piring", "nanas"].forEach((t) => expanded.add(t));
+      }
+      if (qNorm.includes("kopi")) ["kopi", "juwara"].forEach((t) => expanded.add(t));
+      return Array.from(expanded);
+    }
+
     function cariProdukLengkap(pertanyaan) {
       const sumber = getProdukAktif();
-      const q = String(pertanyaan || "").toLowerCase();
-      const stopWords = new Set(["ada","kah","apa","berapa","harga","stok","info","yang","dan","untuk","nya","kak","min","dong","bisa","jual","beli","produk","daftar","ukuran","list"]);
-      const tokens = q.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(w));
+      const tokens = perluasTokenPertanyaan(pertanyaan);
       if (!tokens.length) return [];
       return sumber.filter((p) => {
-        const corpus = [
+        const rawCorpus = [
           p.nama, p.kategori, p.berat_isi, p.toko, p.kecamatan,
           p.deskripsi, p.bahan, p.bahan_baku, p.manfaat, p.keunggulan,
           p.nomor_halal, p.nomor_haki_merk, p.alamat_lengkap
         ].join(" ").toLowerCase();
-        return tokens.some((t) => corpus.includes(t));
+        const normCorpus = normMatch(rawCorpus);
+        return tokens.some((t) => rawCorpus.includes(t) || normCorpus.includes(normMatch(t)));
       });
     }
 
@@ -1213,7 +1229,8 @@
       }
       const cocok = cariProdukLengkap(pertanyaan);
       if (!cocok.length) {
-        return `Mohon maaf, info untuk <b>"${escapeHTML(pertanyaan)}"</b> belum tercatat lengkap di katalog kami. Silakan langsung hubungi penjualnya:${buatTombolWaPenjualHtml(pertanyaan)}`;
+        const daftarRingkas = getProdukAktif().slice(0, 5).map((p) => `• <b>${escapeHTML(p.nama)}</b> — ${formatRupiah(p.harga)}`).join("<br>");
+        return `Untuk <b>"${escapeHTML(pertanyaan)}"</b> belum ada kecocokan persis di katalog aktif. Produk yang sedang tampil:<br>${daftarRingkas}${buatTombolWaPenjualHtml(pertanyaan)}`;
       }
       const kartu = cocok.slice(0, 3).map((p) =>
         `• <b>${escapeHTML(p.nama)}</b> (${escapeHTML(p.berat_isi || "-")}) — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br>` +
