@@ -3,394 +3,355 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Feed Iklan Gratis & Promosi — Pasar Warga Depok</title>
+  <title>Feed Iklan Gratis &amp; Promosi — Pasar Warga Depok</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
-      --bg: #f4f8f1;
-      --surface: #ffffff;
-      --ink: #1c2b1e;
-      --muted: #5f7163;
-      --green: #15803d;
-      --green-dark: #14532d;
-      --green-soft: #e7f6ec;
-      --orange: #f97316;
-      --line: #dce8dc;
-    }
-    body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      color: var(--ink);
-    }
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; background: #FFFDF5; color: #1f2937; }
   </style>
 </head>
-<body class="min-h-screen pb-14">
+<body class="min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-  <!-- Header -->
-  <header class="sticky top-0 z-30 border-b border-[var(--line)] bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+    <!-- Header -->
+    <header class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-base font-extrabold leading-tight text-[var(--green-dark)]">Feed Iklan Gratis & Promosi</h1>
-        <p class="text-[11px] font-semibold text-[var(--muted)]">Pasar Warga Depok • Toko Berkah Limo</p>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900">Feed Iklan Gratis &amp; Promosi</h1>
+        <p class="text-xs sm:text-sm text-gray-600">Pasar Warga Depok &bull; Toko Berkah Limo</p>
       </div>
-      <a href="/" class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--green-soft)] px-3.5 py-2 text-xs font-extrabold text-[var(--green-dark)] active:scale-95">
-        ← Kembali ke Katalog
+      <a href="/" class="px-3.5 py-2 rounded-xl bg-white border border-gray-300 text-xs sm:text-sm font-bold text-gray-800 hover:bg-gray-50">
+        &larr; Kembali ke Katalog
       </a>
-    </div>
-  </header>
+    </header>
 
-  <main class="mx-auto max-w-5xl px-4 pt-5 space-y-6">
-
-    <!-- Status Sinkronisasi Supabase -->
-    <div id="status-bar" class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--line)] bg-white px-4 py-3 text-sm shadow-sm">
-      <span id="status-text" class="font-bold text-[var(--muted)]">⏳ Menghubungkan ke Supabase...</span>
-      <button type="button" onclick="muatProduk()" class="rounded-full bg-[var(--green-soft)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--green-dark)] active:scale-95">
-        ↻ Muat Ulang Data
+    <!-- Status Koneksi Supabase -->
+    <section class="bg-white border border-gray-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm font-bold text-emerald-800">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+        <span id="statusKoneksiFeed">Menghubungkan Supabase...</span>
+      </div>
+      <button type="button" id="btnMuatUlang" onclick="muatUlangFeed()" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs sm:text-sm font-extrabold text-gray-800 cursor-pointer">
+        &#8635; Muat Ulang Data
       </button>
-    </div>
+    </section>
 
-    <!-- URL Feed Otomatis -->
-    <section class="grid gap-3 sm:grid-cols-2">
-      <div class="rounded-3xl border border-[var(--line)] bg-white p-4 shadow-sm">
-        <p class="text-sm font-extrabold">📊 Feed Meta Catalog (CSV)</p>
-        <p class="mt-2 break-all rounded-2xl bg-[var(--bg)] px-3 py-2 font-mono text-xs font-bold text-[var(--green-dark)]">https://pasar-warga-depok.pages.dev/feed/meta-catalog.csv</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button type="button" onclick="salinTeks('https://pasar-warga-depok.pages.dev/feed/meta-catalog.csv', 'URL Meta CSV')" class="rounded-full bg-[var(--green-soft)] px-4 py-2 text-xs font-extrabold text-[var(--green-dark)] active:scale-95">Salin URL</button>
-          <button type="button" onclick="downloadCSV()" class="rounded-full bg-[var(--green)] px-4 py-2 text-xs font-extrabold text-white active:scale-95">⬇ Download CSV</button>
+    <!-- Kartu Feed CSV & XML -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3">
+        <div class="font-extrabold text-base text-gray-900">&#128202; Feed Meta Catalog (CSV)</div>
+        <div id="urlCsvFeed" class="text-xs font-mono bg-gray-50 border border-gray-200 rounded-xl p-2.5 break-all">
+          https://pasar-warga-depok.pages.dev/feed/meta-catalog.csv
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="salinUrlFeed('csv')" class="px-3.5 py-2 rounded-xl bg-gray-800 text-white text-xs font-bold cursor-pointer">Salin URL</button>
+          <button type="button" onclick="unduhFeed('csv')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">&darr; Download CSV</button>
         </div>
       </div>
 
-      <div class="rounded-3xl border border-[var(--line)] bg-white p-4 shadow-sm">
-        <p class="text-sm font-extrabold">🛍️ Feed Google Merchant (XML)</p>
-        <p class="mt-2 break-all rounded-2xl bg-[var(--bg)] px-3 py-2 font-mono text-xs font-bold text-[var(--green-dark)]">https://pasar-warga-depok.pages.dev/feed/google-merchant.xml</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button type="button" onclick="salinTeks('https://pasar-warga-depok.pages.dev/feed/google-merchant.xml', 'URL Google XML')" class="rounded-full bg-[var(--green-soft)] px-4 py-2 text-xs font-extrabold text-[var(--green-dark)] active:scale-95">Salin URL</button>
-          <button type="button" onclick="downloadXML()" class="rounded-full bg-[var(--orange)] px-4 py-2 text-xs font-extrabold text-white active:scale-95">⬇ Download XML</button>
+      <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3">
+        <div class="font-extrabold text-base text-gray-900">&#128196; Feed Google Merchant (XML)</div>
+        <div id="urlXmlFeed" class="text-xs font-mono bg-gray-50 border border-gray-200 rounded-xl p-2.5 break-all">
+          https://pasar-warga-depok.pages.dev/feed/google-merchant.xml
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="salinUrlFeed('xml')" class="px-3.5 py-2 rounded-xl bg-gray-800 text-white text-xs font-bold cursor-pointer">Salin URL</button>
+          <button type="button" onclick="unduhFeed('xml')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer">&darr; Download XML</button>
         </div>
       </div>
     </section>
 
     <!-- Generator Promosi Gratis -->
-    <section class="rounded-3xl border border-[var(--line)] bg-white p-4 shadow-sm sm:p-6">
-      <h2 class="text-lg font-extrabold">📣 Generator Promosi Gratis</h2>
-      <p class="mt-1 text-xs text-[var(--muted)] sm:text-sm">Pilih produk dari Supabase, teks siap posting langsung jadi untuk WhatsApp, Facebook Marketplace, dan SEO Lokal.</p>
-
-      <div class="mt-4">
-        <label for="pilih-produk" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[var(--muted)]">Pilih Produk</label>
-        <select id="pilih-produk" onchange="renderGenerator()" class="w-full rounded-2xl border border-[var(--line)] bg-white px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-[var(--green)]">
-          <option value="">Memuat daftar produk...</option>
-        </select>
+    <section class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-gray-900">&#128293; Generator Promosi Gratis</h2>
+        <p class="text-xs sm:text-sm text-gray-600">Pilih produk dari Supabase, teks siap posting langsung jadi untuk WhatsApp, Facebook Marketplace, dan SEO Lokal.</p>
       </div>
 
-      <div class="mt-4 grid gap-4 lg:grid-cols-3">
-        <div class="flex flex-col rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3">
-          <h3 class="text-xs font-extrabold">a) Channel / Status WhatsApp</h3>
-          <textarea id="promo-wa" readonly rows="10" class="mt-2 w-full flex-1 rounded-xl border border-[var(--line)] bg-white p-2.5 text-xs leading-relaxed outline-none"></textarea>
-          <button type="button" onclick="salinTeks(document.getElementById('promo-wa').value, 'Teks WhatsApp')" class="mt-2.5 w-full rounded-full bg-[var(--green)] py-2 text-xs font-extrabold text-white active:scale-95">Salin Teks WA</button>
+      <div>
+        <label for="selectProdukPromosi" class="block text-xs font-extrabold uppercase tracking-wide text-gray-500 mb-1">Pilih Produk</label>
+        <select id="selectProdukPromosi" onchange="renderGeneratorPromosi()" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50 text-sm font-bold"></select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="border border-emerald-200 bg-emerald-50/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-emerald-900">a) Channel / Status WhatsApp</div>
+            <pre id="teksPromosiWA" class="text-xs whitespace-pre-wrap bg-white border border-emerald-100 rounded-xl p-3 max-h-56 overflow-y-auto"></pre>
+          </div>
+          <button type="button" onclick="salinElemen('teksPromosiWA', this)" class="w-full py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Salin Teks WA</button>
         </div>
 
-        <div class="flex flex-col rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3">
-          <h3 class="text-xs font-extrabold">b) Facebook Marketplace</h3>
-          <textarea id="promo-fb" readonly rows="10" class="mt-2 w-full flex-1 rounded-xl border border-[var(--line)] bg-white p-2.5 text-xs leading-relaxed outline-none"></textarea>
-          <button type="button" onclick="salinTeks(document.getElementById('promo-fb').value, 'Teks Marketplace')" class="mt-2.5 w-full rounded-full bg-[var(--green)] py-2 text-xs font-extrabold text-white active:scale-95">Salin Teks FB</button>
+        <div class="border border-blue-200 bg-blue-50/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-blue-900">b) Facebook Marketplace</div>
+            <pre id="teksPromosiFB" class="text-xs whitespace-pre-wrap bg-white border border-blue-100 rounded-xl p-3 max-h-56 overflow-y-auto"></pre>
+          </div>
+          <button type="button" onclick="salinElemen('teksPromosiFB', this)" class="w-full py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold cursor-pointer">Salin Teks FB</button>
         </div>
 
-        <div class="flex flex-col rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3">
-          <h3 class="text-xs font-extrabold">c) Judul & Meta SEO Lokal</h3>
-          <textarea id="promo-seo" readonly rows="10" class="mt-2 w-full flex-1 rounded-xl border border-[var(--line)] bg-white p-2.5 text-xs leading-relaxed outline-none"></textarea>
-          <button type="button" onclick="salinTeks(document.getElementById('promo-seo').value, 'Teks SEO')" class="mt-2.5 w-full rounded-full bg-[var(--green)] py-2 text-xs font-extrabold text-white active:scale-95">Salin Teks SEO</button>
+        <div class="border border-amber-200 bg-amber-50/50 rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-amber-900">c) Judul &amp; Meta SEO Lokal</div>
+            <pre id="teksPromosiSEO" class="text-xs whitespace-pre-wrap bg-white border border-amber-100 rounded-xl p-3 max-h-56 overflow-y-auto"></pre>
+          </div>
+          <button type="button" onclick="salinElemen('teksPromosiSEO', this)" class="w-full py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">Salin Teks SEO</button>
         </div>
       </div>
     </section>
 
-    <!-- Pratinjau Tabel Feed -->
-    <section class="overflow-hidden rounded-3xl border border-[var(--line)] bg-white shadow-sm">
-      <div class="px-4 pt-4 pb-3 sm:px-5">
-        <h2 class="text-base font-extrabold">Pratinjau Isi Feed Produk</h2>
-        <p class="text-xs text-[var(--muted)]">Produk bertipe <b>video</b> otomatis dikosongkan kolom <code>image_link</code>-nya agar tidak ditolak Meta/Google. Geser tabel ke samping untuk melihat semua kolom.</p>
+    <!-- Pratinjau Isi Feed Produk -->
+    <section class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-3">
+      <div>
+        <h2 class="text-lg font-extrabold text-gray-900">Pratinjau Isi Feed Produk</h2>
+        <p class="text-xs text-gray-600">Produk bertipe video otomatis dikosongkan kolom <code>image_link</code>-nya agar tidak ditolak Meta/Google. Geser tabel ke samping untuk melihat semua kolom.</p>
       </div>
-      <div class="max-h-[380px] overflow-auto border-t border-[var(--line)]">
-        <table class="min-w-[900px] w-full border-collapse text-left text-xs">
-          <thead class="sticky top-0 bg-[var(--green-dark)] text-white">
+      <div class="overflow-x-auto border border-gray-200 rounded-xl">
+        <table id="tabelPratinjauFeed" class="min-w-full text-xs text-left">
+          <thead class="bg-gray-100 text-gray-700 font-extrabold">
             <tr>
-              <th class="px-3 py-2.5 font-mono">id</th>
-              <th class="px-3 py-2.5 font-mono">title</th>
-              <th class="px-3 py-2.5 font-mono">availability</th>
-              <th class="px-3 py-2.5 font-mono">price</th>
-              <th class="px-3 py-2.5 font-mono">media</th>
-              <th class="px-3 py-2.5 font-mono">image_link</th>
-              <th class="px-3 py-2.5 font-mono">brand</th>
+              <th class="px-3 py-2.5">id</th>
+              <th class="px-3 py-2.5">title</th>
+              <th class="px-3 py-2.5">availability</th>
+              <th class="px-3 py-2.5">price</th>
+              <th class="px-3 py-2.5">media</th>
+              <th class="px-3 py-2.5">image_link</th>
+              <th class="px-3 py-2.5">brand</th>
             </tr>
           </thead>
-          <tbody id="feed-tbody"></tbody>
+          <tbody class="divide-y divide-gray-100"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- Checklist 5 Langkah -->
-    <section class="rounded-3xl border border-[var(--line)] bg-white p-4 shadow-sm sm:p-6">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-base font-extrabold">Checklist Pasang Feed (1–5)</h2>
-        <span id="checklist-count" class="rounded-full bg-[var(--green-soft)] px-3 py-1 text-xs font-extrabold text-[var(--green-dark)]">0/5 selesai</span>
-      </div>
-      <div class="mt-3 space-y-2" id="checklist-wrap"></div>
+    <!-- Checklist Pasang Feed -->
+    <section class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+      <h2 class="text-base font-extrabold text-gray-900">Checklist Pasang Feed (1–5)</h2>
+      <ul class="space-y-2 text-xs sm:text-sm text-gray-700">
+        <li><label class="flex items-start gap-2"><input type="checkbox" class="mt-1"><span>Langkah 1: Download CSV Meta Catalog atau XML Google Merchant di atas.</span></label></li>
+        <li><label class="flex items-start gap-2"><input type="checkbox" class="mt-1"><span>Langkah 2: Pasang di Meta Commerce Manager &rarr; Katalog &rarr; Data Feed &rarr; Jadwalkan Unggahan.</span></label></li>
+        <li><label class="flex items-start gap-2"><input type="checkbox" class="mt-1"><span>Langkah 3: Pasang di Google Merchant Center &rarr; Produk &rarr; Feed &rarr; aktifkan Free listings.</span></label></li>
+        <li><label class="flex items-start gap-2"><input type="checkbox" class="mt-1"><span>Langkah 4: Pastikan kolom id, title, price, availability, link, image_link terbaca.</span></label></li>
+        <li><label class="flex items-start gap-2"><input type="checkbox" class="mt-1"><span>Langkah 5: Cek &amp; perbarui foto produk untuk item bertipe video agar lolos verifikasi.</span></label></li>
+      </ul>
     </section>
 
-  </main>
-
-  <!-- Toast -->
-  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-[var(--green-dark)] px-5 py-2.5 text-xs font-extrabold text-white shadow-xl"></div>
+  </div>
 
   <script>
-    const SUPABASE_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX"; // sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX
-    const SITE_URL = "https://pasar-warga-depok.pages.dev";
-    const DEFAULT_WA = "6283811782111";
-    const CHECKLIST_KEY = "pwd_feed_checklist_v1";
+    const SB_URL_KEY = "pwd_supabase_url_v1";
+    const SB_ANON_KEY = "pwd_supabase_anon_key_v1";
+    const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
+    const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
+    const NOMOR_WA_ADMIN = "6283811782111";
 
-    const CHECKLIST_STEPS = [
-      "Download CSV Meta Catalog atau XML Google Merchant di atas.",
-      "Pasang di Meta Commerce Manager → Katalog → Data Feed → Jadwalkan Unggahan.",
-      "Pasang di Google Merchant Center → Produk → Feed → aktifkan Free listings.",
-      "Pastikan kolom id, title, price, availability, link, image_link terbaca.",
-      "Cek & perbarui foto produk untuk item bertipe video agar lolos verifikasi."
-    ];
+    const URL_GAMBAR_RE = /\.(jpe?g|png|webp|avif|gif)(\?.*)?$/i;
+    const URL_VIDEO_RE = /\.(mp4|mov|webm|m3u8)(\?.*)?$/i;
 
-    let produkData = [];
+    let produkFeedList = [];
+    window.produkFeedList = produkFeedList;
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function getSbConfig() {
+      return {
+        url: (localStorage.getItem(SB_URL_KEY) || DEFAULT_SB_URL).replace(/\/+$/, ""),
+        key: localStorage.getItem(SB_ANON_KEY) || DEFAULT_SB_KEY
+      };
     }
 
-    function escapeXml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function formatRp(n) {
-      return "Rp" + (Number(n) || 0).toLocaleString("id-ID");
-    }
-
-    function isVideoItem(item) {
-      return (
-        item.media_type === "video" ||
-        (item.media_url && /\.(mp4|webm|mov)(\?|$)/i.test(item.media_url))
-      );
-    }
-
-    function normalizeWa(wa) {
-      let clean = String(wa || DEFAULT_WA).replace(/[^\d]/g, "");
+    function normalisasiWa(no) {
+      let clean = String(no || "").replace(/\D/g, "");
       if (clean.startsWith("0")) clean = "62" + clean.slice(1);
-      return clean || DEFAULT_WA;
+      return clean || NOMOR_WA_ADMIN;
     }
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
-    }
+    function ekstrakUrlGambarValid(item) {
+      if (!item || typeof item !== "object") return "";
+      const tipeMedia = String(item.media_type || item.tipe_media || item.type || "").toLowerCase();
+      if (tipeMedia.includes("video")) return "";
 
-    function salinTeks(text, label) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast(`✅ ${label} berhasil disalin!`);
-      } catch (e) {
-        showToast("Gagal menyalin, silakan salin manual.");
+      const kandidat = [
+        item.foto_url, item.image_url, item.gambar_url,
+        item.foto, item.gambar, item.thumbnail_url, item.thumb
+      ];
+      if (Array.isArray(item.media_urls)) kandidat.push(...item.media_urls);
+      if (Array.isArray(item.images)) kandidat.push(...item.images);
+
+      for (const raw of kandidat) {
+        const url = String(raw || "").trim();
+        if (!url) continue;
+        if (url.startsWith("data:image/")) return url;
+        if (!/^https?:\/\//i.test(url)) continue;
+        if (URL_VIDEO_RE.test(url)) continue;
+        if (URL_GAMBAR_RE.test(url) || url.includes("/storage/v1/object/public/produk-media/")) {
+          return url;
+        }
       }
-      document.body.removeChild(ta);
+      return "";
     }
 
-    async function muatProduk() {
-      const statusText = document.getElementById("status-text");
-      statusText.textContent = "⏳ Mengambil data produk dari Supabase...";
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*&order=created_at.desc`, {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`,
-          },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        produkData = await res.json();
-        statusText.innerHTML = `<span class="text-[var(--green)]">● Terhubung Supabase Live</span> • <b>${produkData.length} produk</b> siap dipromosikan`;
-        renderDropdown();
-        renderTabelFeed();
-        renderGenerator();
-      } catch (err) {
-        statusText.innerHTML = `<span class="text-red-600">● Gagal memuat:</span> ${escapeHtml(err.message)} (pastikan SUPABASE_KEY sudah diisi)`;
-      }
+    function normalisasiItemFeed(item) {
+      const imageLink = ekstrakUrlGambarValid(item);
+      const tipeMedia = String(item?.media_type || item?.tipe_media || "").toLowerCase();
+      const isVideo = tipeMedia.includes("video") || URL_VIDEO_RE.test(String(item?.foto_url || item?.image_url || ""));
+      const stok = Number(item?.stock ?? item?.stok ?? 0);
+      const harga = Number(item?.price ?? item?.harga ?? 0);
+      const nama = item?.name || item?.nama || "Produk UMKM";
+      const toko = item?.nama_toko || item?.toko || "Toko Berkah Limo";
+      const kec = item?.kecamatan || "Limo";
+      const berat = item?.berat_isi || item?.ukuran || "";
+      const wa = normalisasiWa(item?.owner_phone || item?.wa || NOMOR_WA_ADMIN);
+
+      return {
+        id: item?.id ?? "",
+        title: nama,
+        description: item?.description || item?.deskripsi || item?.keunggulan || `Produk UMKM lokal dari ${toko}, ${kec}, Kota Depok.`,
+        availability: stok > 0 ? "in stock" : "out of stock",
+        priceNum: harga,
+        price: `${harga} IDR`,
+        link: `https://pasar-warga-depok.pages.dev/?produk=${encodeURIComponent(item?.id ?? "")}`,
+        image_link: imageLink,
+        mediaLabel: imageLink ? "foto" : (isVideo ? "video" : "-"),
+        brand: toko,
+        kecamatan: kec,
+        berat_isi: berat,
+        stok,
+        wa
+      };
     }
 
-    function renderDropdown() {
-      const select = document.getElementById("pilih-produk");
-      if (!produkData.length) {
-        select.innerHTML = `<option value="">Belum ada produk di database</option>`;
-        return;
-      }
-      select.innerHTML = produkData
-        .map((p) => `<option value="${p.id}">${escapeHtml(p.name || "Produk")} — ${formatRp(p.price)}</option>`)
-        .join("");
+    function escapeHTML(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function renderGenerator() {
-      const id = document.getElementById("pilih-produk").value;
-      const p = produkData.find((x) => String(x.id) === String(id)) || produkData[0];
+    function bangunCsvMeta(list) {
+      const header = ["id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = list.map((p) => [p.id, p.title, p.description, p.availability, "new", p.price, p.link, p.image_link, p.brand].map(esc).join(","));
+      return [header.join(","), ...rows].join("\n");
+    }
+
+    function bangunXmlGoogle(list) {
+      const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const entries = list.map((p) => [
+        "    <item>",
+        `      <g:id>${esc(p.id)}</g:id>`,
+        `      <g:title>${esc(p.title)}</g:title>`,
+        `      <g:description>${esc(p.description)}</g:description>`,
+        `      <g:link>${esc(p.link)}</g:link>`,
+        p.image_link ? `      <g:image_link>${esc(p.image_link)}</g:image_link>` : "",
+        `      <g:availability>${p.availability === "in stock" ? "in_stock" : "out_of_stock"}</g:availability>`,
+        `      <g:price>${esc(p.price)}</g:price>`,
+        `      <g:brand>${esc(p.brand)}</g:brand>`,
+        "    </item>"
+      ].filter(Boolean).join("\n")).join("\n");
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n    <title>Toko Berkah Limo — Pasar Warga Depok</title>\n    <link>https://pasar-warga-depok.pages.dev</link>\n${entries}\n  </channel>\n</rss>`;
+    }
+
+    function renderSelectProduk() {
+      const sel = document.getElementById("selectProdukPromosi");
+      sel.innerHTML = produkFeedList.map((p, i) =>
+        `<option value="${i}">${escapeHTML(p.title)} — Rp${Number(p.priceNum).toLocaleString("id-ID")}</option>`
+      ).join("");
+      renderGeneratorPromosi();
+    }
+
+    function renderGeneratorPromosi() {
+      const idx = parseInt(document.getElementById("selectProdukPromosi").value, 10) || 0;
+      const p = produkFeedList[idx];
       if (!p) return;
+      const hargaRp = `Rp${Number(p.priceNum).toLocaleString("id-ID")}`;
+      const pesanWA = `Halo ${p.brand}, saya mau pesan ${p.title}${p.berat_isi ? ` (${p.berat_isi})` : ""} (${hargaRp}) dari Pasar Warga Depok.`;
 
-      const nama = p.name || "Produk UMKM Depok";
-      const toko = p.store_name || "Toko Berkah Limo";
-      const harga = formatRp(p.price);
-      const stok = typeof p.stock === "number" ? p.stock : 10;
-      const deskripsi = p.description || p.manfaat || "Produk UMKM lokal berkualitas dari Kecamatan Limo, Kota Depok.";
-      const wa = normalizeWa(p.phone || p.no_wa_toko);
-      const linkProduk = `${SITE_URL}/?produk=${p.id}`;
-      const linkWa = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo ${toko}, saya mau pesan ${nama} (${harga}) dari Pasar Warga Depok.`)}`;
+      document.getElementById("teksPromosiWA").textContent =
+`${p.brand} — Kec. ${p.kecamatan}, Depok
+Stok: ${p.stok}
 
-      document.getElementById("promo-wa").value =
-        `✨ *${nama}*\n\n${deskripsi}\n\n💰 Harga: ${harga}\n🏪 ${toko} — Kec. Limo, Depok\n📦 ${stok > 0 ? `Stok: ${stok}` : "Stok habis, tanya dulu ya"}\n\nOrder cepat via WA:\n${linkWa}\n\n#UMKMDepok #Limo #PasarWargaDepok`;
+Order cepat via WA:
+https://wa.me/${p.wa}?text=${encodeURIComponent(pesanWA)}
 
-      document.getElementById("promo-fb").value =
-        `Judul:\n${nama} - ${p.category || "UMKM"} Limo Depok | ${harga}\n\nDeskripsi:\n${deskripsi}\n\nHarga: ${harga}\nToko: ${toko}\nLokasi: Kecamatan Limo, Kota Depok\nKondisi: Baru\n\nPesan langsung WA: ${wa}\nLink Katalog: ${linkProduk}`;
+#UMKMDepok #${p.kecamatan.replace(/\s+/g, "")} #PasarWargaDepok`;
 
-      document.getElementById("promo-seo").value =
-        `${nama} — ${toko} Limo Depok\n${linkProduk}\n\nMeta Description: Beli ${nama} dari ${toko}, UMKM Kecamatan Limo, Kota Depok seharga ${harga}. Order mudah langsung via WhatsApp.`;
+      document.getElementById("teksPromosiFB").textContent =
+`Judul:
+${p.title} - ${p.kecamatan} Depok | ${hargaRp}
+
+Deskripsi:
+${p.description}
+
+Harga: ${hargaRp}
+Toko: ${p.brand}
+Lokasi: Kecamatan ${p.kecamatan}, Kota Depok.`;
+
+      document.getElementById("teksPromosiSEO").textContent =
+`${p.title} — ${p.brand} ${p.kecamatan} Depok
+${p.link}
+
+Meta Description: Beli ${p.title} dari ${p.brand}, UMKM Kecamatan ${p.kecamatan}, Kota Depok seharga ${hargaRp}. Order mudah langsung via WhatsApp.`;
     }
 
-    function renderTabelFeed() {
-      const tbody = document.getElementById("feed-tbody");
-      tbody.innerHTML = produkData.map((p, i) => {
-        const stock = typeof p.stock === "number" ? p.stock : 10;
-        const avail = stock > 0 ? "in stock" : "out of stock";
-        const isVid = isVideoItem(p);
-        const imgLink = !isVid && p.media_url ? p.media_url : "";
-        return `
-          <tr class="${i % 2 ? "bg-[var(--bg)]" : "bg-white"}">
-            <td class="px-3 py-2 font-mono">${escapeHtml(p.id)}</td>
-            <td class="px-3 py-2 font-bold">${escapeHtml(p.name || "-")}</td>
-            <td class="px-3 py-2 whitespace-nowrap">
-              <span class="rounded-full px-2 py-0.5 font-extrabold ${stock > 0 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"}">${avail}</span>
-            </td>
-            <td class="px-3 py-2 font-mono font-bold whitespace-nowrap">${Number(p.price) || 0} IDR</td>
-            <td class="px-3 py-2 whitespace-nowrap">${p.media_url ? (isVid ? "🎬 video" : "🖼️ image") : "—"}</td>
-            <td class="max-w-[200px] truncate px-3 py-2 font-mono text-[var(--muted)]">${imgLink ? escapeHtml(imgLink) : "<em>kosong</em>"}</td>
-            <td class="px-3 py-2">${escapeHtml(p.store_name || "Toko Berkah Limo")}</td>
-          </tr>
-        `;
+    function renderTabelPratinjau() {
+      const tbody = document.querySelector("#tabelPratinjauFeed tbody");
+      tbody.innerHTML = produkFeedList.map((p) => {
+        const imgHtml = p.image_link
+          ? `<a href="${escapeHTML(p.image_link)}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 underline break-all">${escapeHTML(p.image_link)}</a>`
+          : `<span class="text-gray-400">kosong</span>`;
+        return `<tr>
+          <td class="px-3 py-2 font-mono">${escapeHTML(p.id)}</td>
+          <td class="px-3 py-2 font-bold text-gray-900">${escapeHTML(p.title)}</td>
+          <td class="px-3 py-2">${escapeHTML(p.availability)}</td>
+          <td class="px-3 py-2 font-mono">${escapeHTML(p.price)}</td>
+          <td class="px-3 py-2 text-center">${escapeHTML(p.mediaLabel)}</td>
+          <td class="px-3 py-2">${imgHtml}</td>
+          <td class="px-3 py-2">${escapeHTML(p.brand)}</td>
+        </tr>`;
       }).join("");
     }
 
-    function downloadFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
+    async function muatUlangFeed() {
+      const statusEl = document.getElementById("statusKoneksiFeed");
+      const sb = getSbConfig();
+      statusEl.textContent = "Memuat data Supabase...";
+      try {
+        const client = window.supabase.createClient(sb.url, sb.key);
+        const { data, error } = await client.from("products").select("*").order("id", { ascending: false });
+        if (error) throw error;
+        produkFeedList = (data || []).map(normalisasiItemFeed);
+        window.produkFeedList = produkFeedList;
+        statusEl.textContent = `Terhubung Supabase Live • ${produkFeedList.length} produk siap dipromosikan`;
+        renderSelectProduk();
+        renderTabelPratinjau();
+      } catch (err) {
+        statusEl.textContent = `Gagal memuat Supabase (${err?.message || "cek koneksi"})`;
+      }
+    }
+
+    function salinUrlFeed(jenis) {
+      const url = jenis === "csv"
+        ? "https://pasar-warga-depok.pages.dev/feed/meta-catalog.csv"
+        : "https://pasar-warga-depok.pages.dev/feed/google-merchant.xml";
+      navigator.clipboard?.writeText(url).then(() => alert("URL feed berhasil disalin: " + url));
+    }
+
+    function unduhFeed(jenis) {
+      const isCsv = jenis === "csv";
+      const konten = isCsv ? bangunCsvMeta(produkFeedList) : bangunXmlGoogle(produkFeedList);
+      const blob = new Blob([konten], { type: isCsv ? "text/csv;charset=utf-8;" : "application/xml;charset=utf-8;" });
       const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(blob);
+      a.download = isCsv ? "meta-catalog.csv" : "google-merchant.xml";
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      URL.revokeObjectURL(a.href);
     }
 
-    function downloadCSV() {
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""').replace(/\r?\n/g, " ")}"`;
-      const headers = ["id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand", "product_type"];
-      const rows = produkData.map((p) => {
-        const stock = typeof p.stock === "number" ? p.stock : 10;
-        const imgLink = !isVideoItem(p) && p.media_url ? p.media_url : "";
-        return [
-          esc(p.id),
-          esc(p.name || "Produk UMKM Depok"),
-          esc(p.description || p.manfaat || p.name || "Produk UMKM Lokal Kota Depok"),
-          esc(stock > 0 ? "in stock" : "out of stock"),
-          esc("new"),
-          esc(`${Number(p.price) || 0} IDR`),
-          esc(`${SITE_URL}/?produk=${p.id}`),
-          esc(imgLink),
-          esc(p.store_name || "Toko Berkah Limo"),
-          esc(p.category || "Lainnya"),
-        ].join(",");
+    function salinElemen(id, btn) {
+      const teks = document.getElementById(id)?.textContent || "";
+      navigator.clipboard?.writeText(teks).then(() => {
+        const asal = btn.textContent;
+        btn.textContent = "Tersalin!";
+        setTimeout(() => { btn.textContent = asal; }, 1200);
       });
-      downloadFile("meta-catalog.csv", [headers.join(","), ...rows].join("\n"), "text/csv;charset=utf-8");
-      showToast("✅ meta-catalog.csv berhasil diunduh!");
     }
 
-    function downloadXML() {
-      const items = produkData.map((p) => {
-        const stock = typeof p.stock === "number" ? p.stock : 10;
-        const imgLink = !isVideoItem(p) && p.media_url ? p.media_url : "";
-        return `    <item>
-      <g:id>${escapeXml(p.id)}</g:id>
-      <title>${escapeXml(p.name || "Produk UMKM Depok")}</title>
-      <description>${escapeXml(p.description || p.manfaat || p.name || "Produk UMKM Lokal Kota Depok")}</description>
-      <g:availability>${stock > 0 ? "in stock" : "out of stock"}</g:availability>
-      <g:condition>new</g:condition>
-      <g:price>${Number(p.price) || 0} IDR</g:price>
-      <link>${escapeXml(`${SITE_URL}/?produk=${p.id}`)}</link>
-      <g:image_link>${escapeXml(imgLink)}</g:image_link>
-      <g:brand>${escapeXml(p.store_name || "Toko Berkah Limo")}</g:brand>
-    </item>`;
-      }).join("\n");
-
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
-  <channel>
-    <title>Pasar Warga Depok — Katalog UMKM Limo</title>
-    <link>${SITE_URL}</link>
-    <description>Feed produk UMKM Kota Depok untuk Google Merchant Center free listings</description>
-${items}
-  </channel>
-</rss>`;
-      downloadFile("google-merchant.xml", xml, "application/xml;charset=utf-8");
-      showToast("✅ google-merchant.xml berhasil diunduh!");
-    }
-
-    function renderChecklist() {
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}"); } catch (e) {}
-      const wrap = document.getElementById("checklist-wrap");
-      let done = 0;
-      wrap.innerHTML = CHECKLIST_STEPS.map((text, idx) => {
-        const checked = !!saved[idx];
-        if (checked) done++;
-        return `
-          <label class="flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm ${checked ? "border-green-300 bg-[var(--green-soft)]" : "border-[var(--line)] bg-white"}">
-            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleChecklist(${idx})" class="mt-0.5 h-5 w-5 accent-[#15803d]" />
-            <span class="${checked ? "line-through text-[var(--green-dark)] font-semibold" : "font-medium"}">Langkah ${idx + 1}: ${escapeHtml(text)}</span>
-          </label>`;
-      }).join("");
-      document.getElementById("checklist-count").textContent = `${done}/5 selesai`;
-    }
-
-    function toggleChecklist(idx) {
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}"); } catch (e) {}
-      saved[idx] = !saved[idx];
-      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(saved));
-      renderChecklist();
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      renderChecklist();
-      muatProduk();
-    });
+    window.addEventListener("load", muatUlangFeed);
   </script>
 </body>
 </html>
