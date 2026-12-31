@@ -429,14 +429,14 @@
             <div><label class="block text-xs font-semibold mb-1">No. HAKI</label><input id="pHaki" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Foto Produk (1:1 • Kompres otomatis maks 2 MB)</label>
+            <label class="block text-xs font-semibold mb-1">Foto Produk (1:1 Utuh • Kompres maks 2 MB)</label>
             <input id="pFoto" type="file" accept="image/*" onchange="onPilihFotoProduk(this)" class="w-full text-xs border rounded-lg p-1.5 bg-gray-50">
-            <p id="statusFotoKompres" class="text-[11px] text-emerald-700 font-semibold mt-1">Foto otomatis di-crop 1:1 &amp; dikompres maksimal 2 MB.</p>
+            <p id="statusFotoKompres" class="text-[11px] text-emerald-700 font-semibold mt-1">Foto otomatis di-fit 1:1 utuh (tanpa terpotong) &amp; dikompres maks 2 MB.</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Video Produk (1:1 • Kompres otomatis)</label>
+            <label class="block text-xs font-semibold mb-1">Video Produk (1:1 Utuh • Kompres otomatis)</label>
             <input id="pVideo" type="file" accept="video/*" onchange="onPilihVideoProduk(this)" class="w-full text-xs border rounded-lg p-1.5 bg-gray-50">
-            <p id="statusVideoKompres" class="text-[11px] text-emerald-700 font-semibold mt-1">Video otomatis di-crop 1:1 &amp; dikompres agar kapasitas lebih kecil.</p>
+            <p id="statusVideoKompres" class="text-[11px] text-emerald-700 font-semibold mt-1">Video otomatis di-fit 1:1 utuh (tanpa terpotong) &amp; dikompres agar lebih kecil.</p>
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Kecamatan *</label>
@@ -669,7 +669,7 @@
       return map[grup] || map["Lainnya"];
     }
 
-    /* ================= KOMPRES FOTO 1:1 (MAKS 2 MB) ================= */
+    /* ================= KOMPRES FOTO 1:1 UTUH (MAKS 2 MB) ================= */
     function kompresGambarProduk(file, maxBytes = MAX_FOTO_BYTES) {
       return new Promise((resolve) => {
         if (!file || !file.type || !file.type.startsWith("image/")) return resolve(file);
@@ -677,33 +677,35 @@
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            const srcW = img.width || 1000;
-            const srcH = img.height || 1000;
-            const side = Math.min(srcW, srcH);
-            const sx = Math.floor((srcW - side) / 2);
-            const sy = Math.floor((srcH - side) / 2);
-
+            const srcW = img.naturalWidth || img.width || 1000;
+            const srcH = img.naturalHeight || img.height || 1000;
             const sizes = [1200, 1024, 900, 768, 640];
             const qualities = [0.85, 0.78, 0.7, 0.62, 0.55];
 
             const renderAttempt = (sizeIdx, qualIdx) => {
-              const outSize = Math.min(side, sizes[sizeIdx]);
+              const outSize = sizes[sizeIdx];
               const canvas = document.createElement("canvas");
-              canvas.width = Math.max(1, outSize);
-              canvas.height = Math.max(1, outSize);
+              canvas.width = outSize;
+              canvas.height = outSize;
               const ctx = canvas.getContext("2d");
-              ctx.drawImage(img, sx, sy, side, side, 0, 0, canvas.width, canvas.height);
+
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, outSize, outSize);
+
+              const scale = Math.min(outSize / srcW, outSize / srcH);
+              const dw = Math.max(1, Math.round(srcW * scale));
+              const dh = Math.max(1, Math.round(srcH * scale));
+              const dx = Math.floor((outSize - dw) / 2);
+              const dy = Math.floor((outSize - dh) / 2);
+              ctx.drawImage(img, dx, dy, dw, dh);
+
               canvas.toBlob((blob) => {
                 if (!blob) return resolve(file);
                 if (blob.size <= maxBytes) {
                   return resolve(new File([blob], "produk_1x1.jpg", { type: "image/jpeg" }));
                 }
-                if (qualIdx + 1 < qualities.length) {
-                  return renderAttempt(sizeIdx, qualIdx + 1);
-                }
-                if (sizeIdx + 1 < sizes.length) {
-                  return renderAttempt(sizeIdx + 1, 0);
-                }
+                if (qualIdx + 1 < qualities.length) return renderAttempt(sizeIdx, qualIdx + 1);
+                if (sizeIdx + 1 < sizes.length) return renderAttempt(sizeIdx + 1, 0);
                 return resolve(new File([blob], "produk_1x1.jpg", { type: "image/jpeg" }));
               }, "image/jpeg", qualities[qualIdx]);
             };
@@ -722,18 +724,18 @@
       const file = inputEl?.files?.[0];
       if (!file) {
         mediaHasilKompres = null;
-        if (statusEl) statusEl.textContent = "Foto otomatis di-crop 1:1 & dikompres maksimal 2 MB.";
+        if (statusEl) statusEl.textContent = "Foto otomatis di-fit 1:1 utuh (tanpa terpotong) & dikompres maks 2 MB.";
         return;
       }
-      if (statusEl) statusEl.textContent = `Mengompres foto 1:1 (${formatMB(file.size)})...`;
+      if (statusEl) statusEl.textContent = `Mengompres foto 1:1 utuh (${formatMB(file.size)})...`;
       const hasil = await kompresGambarProduk(file, MAX_FOTO_BYTES);
       mediaHasilKompres = hasil;
       if (statusEl) {
-        statusEl.textContent = `Siap (1:1): ${formatMB(file.size)} → ${formatMB(hasil.size)}${hasil.size > MAX_FOTO_BYTES ? " (batas terdekat)" : " (≤ 2 MB)"}`;
+        statusEl.textContent = `Siap (1:1 utuh): ${formatMB(file.size)} → ${formatMB(hasil.size)}${hasil.size > MAX_FOTO_BYTES ? " (batas terdekat)" : " (≤ 2 MB)"}`;
       }
     }
 
-    /* ================= KOMPRES VIDEO 1:1 ================= */
+    /* ================= KOMPRES VIDEO 1:1 UTUH ================= */
     function kompresVideo1x1(file, maxSeconds = 20) {
       return new Promise((resolve) => {
         if (!file || !file.type || !file.type.startsWith("video/")) return resolve(null);
@@ -755,47 +757,48 @@
         const url = URL.createObjectURL(file);
         videoEl.src = url;
 
-        videoEl.onloadedmetadata = () => {
-          const vw = videoEl.videoWidth || 640;
-          const vh = videoEl.videoHeight || 640;
-          const sideSrc = Math.min(vw, vh);
-          const sx = Math.floor((vw - sideSrc) / 2);
-          const sy = Math.floor((vh - sideSrc) / 2);
-          const outSide = 540;
+        const outSide = 540;
+        const canvas = document.createElement("canvas");
+        canvas.width = outSide;
+        canvas.height = outSide;
+        const ctx = canvas.getContext("2d");
 
-          const canvas = document.createElement("canvas");
-          canvas.width = outSide;
-          canvas.height = outSide;
-          const ctx = canvas.getContext("2d");
+        let recorder = null;
+        let stopTimer = null;
+        let rafId = null;
+        let selesai = false;
+
+        const finish = (resultFile) => {
+          if (selesai) return;
+          selesai = true;
+          clearTimeout(stopTimer);
+          cancelAnimationFrame(rafId);
+          URL.revokeObjectURL(url);
+          resolve(resultFile);
+        };
+
+        videoEl.onloadedmetadata = () => {
+          const vw = videoEl.videoWidth || outSide;
+          const vh = videoEl.videoHeight || outSide;
+          const scale = Math.min(outSide / vw, outSide / vh);
+          const dw = Math.max(1, Math.round(vw * scale));
+          const dh = Math.max(1, Math.round(vh * scale));
+          const dx = Math.floor((outSide - dw) / 2);
+          const dy = Math.floor((outSide - dh) / 2);
 
           const stream = canvas.captureStream(24);
-          let recorder;
           try {
             recorder = new MediaRecorder(stream, {
               mimeType,
               videoBitsPerSecond: 750000
             });
           } catch (_) {
-            URL.revokeObjectURL(url);
-            return resolve(file);
+            return finish(file);
           }
 
           const chunks = [];
           recorder.ondataavailable = (ev) => {
             if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-          };
-
-          let stopTimer = null;
-          let rafId = null;
-          let selesai = false;
-
-          const finish = (resultFile) => {
-            if (selesai) return;
-            selesai = true;
-            clearTimeout(stopTimer);
-            cancelAnimationFrame(rafId);
-            URL.revokeObjectURL(url);
-            resolve(resultFile);
           };
 
           recorder.onstop = () => {
@@ -807,7 +810,9 @@
 
           const drawFrame = () => {
             if (videoEl.paused || videoEl.ended) return;
-            ctx.drawImage(videoEl, sx, sy, sideSrc, sideSrc, 0, 0, outSide, outSide);
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, outSide, outSide);
+            ctx.drawImage(videoEl, dx, dy, dw, dh);
             rafId = requestAnimationFrame(drawFrame);
           };
 
@@ -817,24 +822,16 @@
             const durasiMs = Math.min(maxSeconds * 1000, (videoEl.duration || maxSeconds) * 1000);
             stopTimer = setTimeout(() => {
               videoEl.pause();
-              if (recorder.state !== "inactive") recorder.stop();
+              if (recorder && recorder.state !== "inactive") recorder.stop();
             }, Math.max(1200, durasiMs));
-          }).catch(() => {
-            if (recorder.state !== "inactive") {
-              try { recorder.stop(); } catch (_) {}
-            }
-            finish(file);
-          });
+          }).catch(() => finish(file));
 
           videoEl.onended = () => {
-            if (recorder.state !== "inactive") recorder.stop();
+            if (recorder && recorder.state !== "inactive") recorder.stop();
           };
         };
 
-        videoEl.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve(file);
-        };
+        videoEl.onerror = () => finish(file);
       });
     }
 
@@ -843,14 +840,14 @@
       const file = inputEl?.files?.[0];
       if (!file) {
         videoHasilKompres = null;
-        if (statusEl) statusEl.textContent = "Video otomatis di-crop 1:1 & dikompres agar kapasitas lebih kecil.";
+        if (statusEl) statusEl.textContent = "Video otomatis di-fit 1:1 utuh (tanpa terpotong) & dikompres agar lebih kecil.";
         return;
       }
-      if (statusEl) statusEl.textContent = `Memproses & mengompres video 1:1 (${formatMB(file.size)})...`;
+      if (statusEl) statusEl.textContent = `Memproses & mengompres video 1:1 utuh (${formatMB(file.size)})...`;
       const hasil = await kompresVideo1x1(file);
       videoHasilKompres = hasil;
       if (statusEl && hasil) {
-        statusEl.textContent = `Siap (1:1): ${formatMB(file.size)} → ${formatMB(hasil.size)}`;
+        statusEl.textContent = `Siap (1:1 utuh): ${formatMB(file.size)} → ${formatMB(hasil.size)}`;
       }
     }
 
@@ -1015,6 +1012,7 @@
         }
 
         let videoUrl = idEdit ? (window.urlVideoLama || "") : "";
+        let catatanVideo = "";
         if (fileVideo) {
           const videoSiap = await kompresVideo1x1(fileVideo);
           const ext = (videoSiap?.type || "").includes("mp4") ? "mp4" : "webm";
@@ -1026,6 +1024,8 @@
           });
           if (upVid.ok) {
             videoUrl = `${sb.url}/storage/v1/object/public/produk-media/${vidName}`;
+          } else {
+            catatanVideo = `\n(Catatan: upload video gagal ${upVid.status} — cek izin bucket/MIME produk-media di Supabase)`;
           }
         }
 
@@ -1042,11 +1042,11 @@
         if (idEdit !== null && idEdit !== "") {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`, "PATCH", sb.key, payload);
           if (!res.ok || !res.rows.length) throw new Error("Update gagal / RLS.");
-          alert("Produk berhasil diperbarui!");
+          alert("Produk berhasil diperbarui!" + catatanVideo);
         } else {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products`, "POST", sb.key, payload);
           if (!res.ok) throw new Error("Insert gagal / RLS.");
-          alert("Produk berhasil ditambahkan!");
+          alert("Produk berhasil ditambahkan!" + catatanVideo);
         }
         resetModeEditProduk(); tutupAuthModal();
         await muatProdukDariSupabase(sb.url, sb.key, true);
@@ -1112,8 +1112,8 @@
       window.idProdukDiedit = null; window.produkAktifId = null; window.urlMediaLama = ""; window.urlVideoLama = "";
       mediaHasilKompres = null; videoHasilKompres = null;
       ["pNamaPemilik","pNamaToko","pNamaProduk","pBeratIsi","pHarga","input-stok-produk","pBahan","pKeunggulan","pHalal","pHaki","pAlamat","pFoto","pVideo"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-      const sf = document.getElementById("statusFotoKompres"); if (sf) sf.textContent = "Foto otomatis di-crop 1:1 & dikompres maksimal 2 MB.";
-      const sv = document.getElementById("statusVideoKompres"); if (sv) sv.textContent = "Video otomatis di-crop 1:1 & dikompres agar kapasitas lebih kecil.";
+      const sf = document.getElementById("statusFotoKompres"); if (sf) sf.textContent = "Foto otomatis di-fit 1:1 utuh (tanpa terpotong) & dikompres maks 2 MB.";
+      const sv = document.getElementById("statusVideoKompres"); if (sv) sv.textContent = "Video otomatis di-fit 1:1 utuh (tanpa terpotong) & dikompres agar lebih kecil.";
       document.getElementById("btnSimpanProduk").textContent = "💾 Simpan & Tayangkan Produk";
     }
 
@@ -1237,9 +1237,9 @@
           ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold rounded-xl">+ Tambah</button>`
           : `<div class="w-full flex items-center justify-between bg-orange-50 border-2 border-[#EA580C] rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="font-extrabold text-xs">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
         const mediaGrid = p.foto_url
-          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-cover" />`
+          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-contain bg-white" />`
           : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
-        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
+        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-white">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
       }).join("");
     }
 
@@ -1484,7 +1484,7 @@
         const ukuranLabel = p.berat_isi ? ` • ${escapeHTML(p.berat_isi)}` : "";
         const tokoLabel = p.nama_toko || p.toko || "";
         const thumb = p.foto_url
-          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}\\'>${p.ikon || "📦"}</div>'" class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0" />`
+          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}\\'>${p.ikon || "📦"}</div>'" class="w-12 h-12 rounded-xl object-contain bg-white border border-gray-200 shrink-0" />`
           : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}">${p.ikon || "📦"}</div>`;
         const tombol = stokNum > 0
           ? `<button type="button" data-label="+ Keranjang" onclick="event.stopPropagation(); tambahKeKeranjangDariCS(${idJs}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
@@ -1645,9 +1645,13 @@
       window.produkAktifId = p.id;
       const mediaWrap = document.getElementById("detail-media-wrap");
       if (p.video_url) {
-        mediaWrap.innerHTML = `<video src="${escapeHTML(p.video_url)}" controls playsinline autoplay loop muted class="w-full aspect-square max-h-[45vh] object-cover bg-black"></video>`;
+        const vidUrl = escapeHTML(p.video_url);
+        const fallbackHtml = p.foto_url
+          ? `<img src="${escapeHTML(p.foto_url)}" class="w-full aspect-square max-h-[45vh] object-contain bg-white" />`
+          : `<div class="text-white text-xs p-6 text-center space-y-2"><div>Video gagal diputar di browser.</div><a href="${vidUrl}" target="_blank" rel="noopener noreferrer" class="underline text-amber-300">Buka Video</a></div>`;
+        mediaWrap.innerHTML = `<video src="${vidUrl}" controls playsinline autoplay loop muted onerror="this.outerHTML=${JSON.stringify(fallbackHtml)}" class="w-full aspect-square max-h-[45vh] object-contain bg-black"></video>`;
       } else if (p.foto_url) {
-        mediaWrap.innerHTML = `<img src="${escapeHTML(p.foto_url)}" class="w-full aspect-square max-h-[45vh] object-cover" />`;
+        mediaWrap.innerHTML = `<img src="${escapeHTML(p.foto_url)}" class="w-full aspect-square max-h-[45vh] object-contain bg-white" />`;
       } else {
         mediaWrap.innerHTML = `<div class="text-6xl p-10">${p.ikon}</div>`;
       }
