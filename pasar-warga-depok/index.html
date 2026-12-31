@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>Toko Berkah Limo — Pasar Warga Depok</title>
-<meta name="google-site-verification" content="rzBWN_MR62bsSM7pwjEmz5hy_blQ-kQlnp4TMQmKHpw" />
+  <title>Toko Berkah Limo — Pasar Warga Depok</title>
+  <meta name="google-site-verification" content="rzBWN_MR62bsSM7pwjEmz5hy_blQ-kQlnp4TMQmKHpw" />
 
   <!-- PWA Meta -->
   <meta name="theme-color" content="#059669">
@@ -205,7 +205,7 @@
       </div>
       <div class="bg-white px-3 pb-3 pt-2 border-t border-gray-100 shrink-0">
         <form onsubmit="event.preventDefault(); kirimPesanCS();" class="flex items-center gap-2">
-          <input type="text" id="csInput" placeholder="Tanya harga, bahan, manfaat, stok, ongkir..." autocomplete="off" class="flex-1 px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl">
+          <input type="text" id="csInput" placeholder="Tanya harga, bahan, deskripsi, stok, ongkir..." autocomplete="off" class="flex-1 px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl">
           <button type="submit" id="btnKirimCS" class="px-4 py-2.5 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl shrink-0">Kirim</button>
         </form>
       </div>
@@ -423,12 +423,21 @@
             <div><label class="block text-xs font-semibold mb-1">Stok Produk *</label><input type="number" id="input-stok-produk" min="0" step="1" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"></div>
           </div>
           <div><label class="block text-xs font-semibold mb-1">Bahan *</label><textarea id="pBahan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
-          <div><label class="block text-xs font-semibold mb-1">Keunggulan *</label><textarea id="pKeunggulan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
+          <div><label class="block text-xs font-semibold mb-1">Deskripsi *</label><textarea id="pKeunggulan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm" placeholder="Deskripsi lengkap produk & keunggulannya..."></textarea></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-xs font-semibold mb-1">No. Halal</label><input id="pHalal" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
             <div><label class="block text-xs font-semibold mb-1">No. HAKI</label><input id="pHaki" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
           </div>
-          <div><label class="block text-xs font-semibold mb-1">Foto Produk</label><input id="pFoto" type="file" accept="image/*" class="w-full text-xs border rounded-lg p-1.5 bg-gray-50"></div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Foto Produk (1:1 • Kompres otomatis maks 2 MB)</label>
+            <input id="pFoto" type="file" accept="image/*" onchange="onPilihFotoProduk(this)" class="w-full text-xs border rounded-lg p-1.5 bg-gray-50">
+            <p id="statusFotoKompres" class="text-[11px] text-emerald-700 font-semibold mt-1">Foto otomatis di-crop 1:1 &amp; dikompres maksimal 2 MB.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Video Produk (1:1 • Kompres otomatis)</label>
+            <input id="pVideo" type="file" accept="video/*" onchange="onPilihVideoProduk(this)" class="w-full text-xs border rounded-lg p-1.5 bg-gray-50">
+            <p id="statusVideoKompres" class="text-[11px] text-emerald-700 font-semibold mt-1">Video otomatis di-crop 1:1 &amp; dikompres agar kapasitas lebih kecil.</p>
+          </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Kecamatan *</label>
             <select id="pKecamatan" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
@@ -478,9 +487,8 @@
         <h3 id="detail-nama" class="text-lg font-extrabold text-gray-900"></h3>
         <div id="detail-harga" class="text-xl font-extrabold text-[#EA580C]"></div>
         <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 text-sm space-y-2">
-          <div><span class="font-bold text-xs uppercase block">Deskripsi</span><p id="detail-deskripsi"></p></div>
           <div><span class="font-bold text-xs uppercase block">Bahan</span><p id="detail-bahan"></p></div>
-          <div><span class="font-bold text-xs uppercase block">Manfaat</span><p id="detail-manfaat"></p></div>
+          <div><span class="font-bold text-xs uppercase block">Deskripsi</span><p id="detail-deskripsi"></p></div>
         </div>
       </div>
       <div class="p-4 border-t bg-white flex gap-2 shrink-0">
@@ -498,6 +506,7 @@
     const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
     const CS_PROXY_ENDPOINT = "/api/cs-chat";
+    const MAX_FOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 
     const KOORDINAT_KECAMATAN = {
       "Limo": { lat: -6.3775, lng: 106.7826 },
@@ -523,7 +532,7 @@
     let kataKunciProduk = "";
 
     const defaultProdukLokal = [
-      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan & Sabun Organik", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", lat: -6.3775, lng: 106.7826, ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
+      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan & Sabun Organik", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami berbahan ekstrak lerak & nanas, angkat lemak, lembut di tangan.", bahan: "ekstrak lerak, nanas", manfaat: "", lat: -6.3775, lng: 106.7826, ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
     ];
 
     let produkList = [...defaultProdukLokal];
@@ -541,10 +550,12 @@
     let ongkirOjolPeta = null;
     let isRuteJalanRaya = false;
     let mediaHasilKompres = null;
+    let videoHasilKompres = null;
     window.penjualTerverifikasi = false;
     window.idProdukDiedit = null;
     window.produkAktifId = null;
     window.urlMediaLama = "";
+    window.urlVideoLama = "";
     let deferredPromptPWA = null;
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
@@ -615,6 +626,7 @@
       return clean;
     }
     function formatRupiah(a) { return "Rp" + Number(a || 0).toLocaleString("id-ID"); }
+    function formatMB(bytes) { return (Number(bytes || 0) / (1024 * 1024)).toFixed(2) + " MB"; }
     function escapeHTML(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function formatIdJs(id) {
       const str = String(id ?? "");
@@ -657,20 +669,45 @@
       return map[grup] || map["Lainnya"];
     }
 
-    function kompresGambarProduk(file, maxWidth = 900, quality = 0.8) {
+    /* ================= KOMPRES FOTO 1:1 (MAKS 2 MB) ================= */
+    function kompresGambarProduk(file, maxBytes = MAX_FOTO_BYTES) {
       return new Promise((resolve) => {
         if (!file || !file.type || !file.type.startsWith("image/")) return resolve(file);
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob((blob) => resolve(blob ? new File([blob], "produk.jpg", { type: "image/jpeg" }) : file), "image/jpeg", quality);
+            const srcW = img.width || 1000;
+            const srcH = img.height || 1000;
+            const side = Math.min(srcW, srcH);
+            const sx = Math.floor((srcW - side) / 2);
+            const sy = Math.floor((srcH - side) / 2);
+
+            const sizes = [1200, 1024, 900, 768, 640];
+            const qualities = [0.85, 0.78, 0.7, 0.62, 0.55];
+
+            const renderAttempt = (sizeIdx, qualIdx) => {
+              const outSize = Math.min(side, sizes[sizeIdx]);
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, outSize);
+              canvas.height = Math.max(1, outSize);
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, canvas.width, canvas.height);
+              canvas.toBlob((blob) => {
+                if (!blob) return resolve(file);
+                if (blob.size <= maxBytes) {
+                  return resolve(new File([blob], "produk_1x1.jpg", { type: "image/jpeg" }));
+                }
+                if (qualIdx + 1 < qualities.length) {
+                  return renderAttempt(sizeIdx, qualIdx + 1);
+                }
+                if (sizeIdx + 1 < sizes.length) {
+                  return renderAttempt(sizeIdx + 1, 0);
+                }
+                return resolve(new File([blob], "produk_1x1.jpg", { type: "image/jpeg" }));
+              }, "image/jpeg", qualities[qualIdx]);
+            };
+            renderAttempt(0, 0);
           };
           img.onerror = () => resolve(file);
           img.src = e.target.result;
@@ -678,6 +715,143 @@
         reader.onerror = () => resolve(file);
         reader.readAsDataURL(file);
       });
+    }
+
+    async function onPilihFotoProduk(inputEl) {
+      const statusEl = document.getElementById("statusFotoKompres");
+      const file = inputEl?.files?.[0];
+      if (!file) {
+        mediaHasilKompres = null;
+        if (statusEl) statusEl.textContent = "Foto otomatis di-crop 1:1 & dikompres maksimal 2 MB.";
+        return;
+      }
+      if (statusEl) statusEl.textContent = `Mengompres foto 1:1 (${formatMB(file.size)})...`;
+      const hasil = await kompresGambarProduk(file, MAX_FOTO_BYTES);
+      mediaHasilKompres = hasil;
+      if (statusEl) {
+        statusEl.textContent = `Siap (1:1): ${formatMB(file.size)} → ${formatMB(hasil.size)}${hasil.size > MAX_FOTO_BYTES ? " (batas terdekat)" : " (≤ 2 MB)"}`;
+      }
+    }
+
+    /* ================= KOMPRES VIDEO 1:1 ================= */
+    function kompresVideo1x1(file, maxSeconds = 20) {
+      return new Promise((resolve) => {
+        if (!file || !file.type || !file.type.startsWith("video/")) return resolve(null);
+        if (typeof MediaRecorder === "undefined") return resolve(file);
+
+        const mimeCandidates = [
+          "video/webm;codecs=vp9",
+          "video/webm;codecs=vp8",
+          "video/webm",
+          "video/mp4"
+        ];
+        const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+        if (!mimeType) return resolve(file);
+
+        const videoEl = document.createElement("video");
+        videoEl.muted = true;
+        videoEl.playsInline = true;
+        videoEl.preload = "auto";
+        const url = URL.createObjectURL(file);
+        videoEl.src = url;
+
+        videoEl.onloadedmetadata = () => {
+          const vw = videoEl.videoWidth || 640;
+          const vh = videoEl.videoHeight || 640;
+          const sideSrc = Math.min(vw, vh);
+          const sx = Math.floor((vw - sideSrc) / 2);
+          const sy = Math.floor((vh - sideSrc) / 2);
+          const outSide = 540;
+
+          const canvas = document.createElement("canvas");
+          canvas.width = outSide;
+          canvas.height = outSide;
+          const ctx = canvas.getContext("2d");
+
+          const stream = canvas.captureStream(24);
+          let recorder;
+          try {
+            recorder = new MediaRecorder(stream, {
+              mimeType,
+              videoBitsPerSecond: 750000
+            });
+          } catch (_) {
+            URL.revokeObjectURL(url);
+            return resolve(file);
+          }
+
+          const chunks = [];
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+
+          let stopTimer = null;
+          let rafId = null;
+          let selesai = false;
+
+          const finish = (resultFile) => {
+            if (selesai) return;
+            selesai = true;
+            clearTimeout(stopTimer);
+            cancelAnimationFrame(rafId);
+            URL.revokeObjectURL(url);
+            resolve(resultFile);
+          };
+
+          recorder.onstop = () => {
+            const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+            const blob = new Blob(chunks, { type: mimeType });
+            if (!blob.size || blob.size >= file.size) return finish(file);
+            finish(new File([blob], `produk_1x1.${ext}`, { type: mimeType }));
+          };
+
+          const drawFrame = () => {
+            if (videoEl.paused || videoEl.ended) return;
+            ctx.drawImage(videoEl, sx, sy, sideSrc, sideSrc, 0, 0, outSide, outSide);
+            rafId = requestAnimationFrame(drawFrame);
+          };
+
+          recorder.start(250);
+          videoEl.play().then(() => {
+            drawFrame();
+            const durasiMs = Math.min(maxSeconds * 1000, (videoEl.duration || maxSeconds) * 1000);
+            stopTimer = setTimeout(() => {
+              videoEl.pause();
+              if (recorder.state !== "inactive") recorder.stop();
+            }, Math.max(1200, durasiMs));
+          }).catch(() => {
+            if (recorder.state !== "inactive") {
+              try { recorder.stop(); } catch (_) {}
+            }
+            finish(file);
+          });
+
+          videoEl.onended = () => {
+            if (recorder.state !== "inactive") recorder.stop();
+          };
+        };
+
+        videoEl.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        };
+      });
+    }
+
+    async function onPilihVideoProduk(inputEl) {
+      const statusEl = document.getElementById("statusVideoKompres");
+      const file = inputEl?.files?.[0];
+      if (!file) {
+        videoHasilKompres = null;
+        if (statusEl) statusEl.textContent = "Video otomatis di-crop 1:1 & dikompres agar kapasitas lebih kecil.";
+        return;
+      }
+      if (statusEl) statusEl.textContent = `Memproses & mengompres video 1:1 (${formatMB(file.size)})...`;
+      const hasil = await kompresVideo1x1(file);
+      videoHasilKompres = hasil;
+      if (statusEl && hasil) {
+        statusEl.textContent = `Siap (1:1): ${formatMB(file.size)} → ${formatMB(hasil.size)}`;
+      }
     }
 
     function tampilkanSyncBanner(pesan, tipe = "info") {
@@ -734,6 +908,7 @@
           const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
           const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
           const fotoFix = item.foto_url || item.image_url || "";
+          const videoFix = item.video_url || "";
           const kecFix = item.kecamatan || "Limo";
           const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
           const rawLat = Number(item.lat);
@@ -741,6 +916,7 @@
           const isDefaultLimo = Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005;
           const latFix = Number.isFinite(rawLat) && rawLat !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLat : refKec.lat;
           const lngFix = Number.isFinite(rawLng) && rawLng !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
+          const deskripsiFix = item.description || item.deskripsi_produk || item.keunggulan || item.manfaat || "Produk UMKM Depok.";
           return {
             id: item.id,
             nama: item.name || item.nama_produk || "Produk UMKM",
@@ -751,15 +927,16 @@
             toko: item.nama_toko || item.store_name || "Toko Berkah Limo",
             kecamatan: kecFix,
             wa: item.owner_phone || NOMOR_WA_ADMIN,
-            deskripsi: item.description || item.deskripsi_produk || item.keunggulan || "Produk UMKM Depok.",
+            deskripsi: deskripsiFix,
             bahan: item.bahan_baku || item.bahan || "-",
-            manfaat: item.keunggulan || item.manfaat || "-",
+            manfaat: "",
             foto_url: fotoFix,
+            video_url: videoFix,
             owner_phone: item.owner_phone || "",
             owner_name: item.owner_name || "",
             nama_toko: item.nama_toko || "",
             bahan_baku: item.bahan_baku || "",
-            keunggulan: item.keunggulan || "",
+            keunggulan: item.keunggulan || deskripsiFix,
             nomor_halal: item.nomor_halal || "",
             nomor_haki_merk: item.nomor_haki_merk || "",
             alamat_lengkap: item.alamat_lengkap || "",
@@ -794,14 +971,15 @@
       const harga = parseInt(document.getElementById("pHarga").value, 10) || 0;
       const stok = Math.max(0, parseInt(document.getElementById("input-stok-produk")?.value, 10) || 0);
       const bahan = document.getElementById("pBahan").value.trim();
-      const keunggulan = document.getElementById("pKeunggulan").value.trim();
+      const deskripsi = document.getElementById("pKeunggulan").value.trim();
       const halal = document.getElementById("pHalal").value.trim();
       const haki = document.getElementById("pHaki").value.trim();
       const kecamatan = document.getElementById("pKecamatan").value;
       const alamat = document.getElementById("pAlamat").value.trim();
       const lat = parseFloat(document.getElementById("inputLat").value);
       const lng = parseFloat(document.getElementById("inputLng").value);
-      const fileFoto = (typeof mediaHasilKompres !== "undefined" && mediaHasilKompres) || document.getElementById("pFoto").files[0];
+      const fileFoto = mediaHasilKompres || document.getElementById("pFoto").files[0];
+      const fileVideo = videoHasilKompres || document.getElementById("pVideo")?.files?.[0];
       const waPenjual = normalisasiWa(document.getElementById("input-wa-penjual")?.value?.trim() || tempPhone || NOMOR_WA_ADMIN);
       const idEdit = window.idProdukDiedit ?? null;
 
@@ -811,7 +989,7 @@
         ["pNamaProduk", namaProduk, "Nama Produk"],
         ["pHarga", harga > 0 ? String(harga) : "", "Harga (lebih dari 0)"],
         ["pBahan", bahan, "Bahan"],
-        ["pKeunggulan", keunggulan, "Keunggulan"],
+        ["pKeunggulan", deskripsi, "Deskripsi"],
         ["pAlamat", alamat, "Alamat Lengkap"]
       ];
       const fieldKosong = cekWajib.find(([, val]) => !String(val || "").trim());
@@ -825,7 +1003,7 @@
       try {
         let imageUrl = idEdit ? (window.urlMediaLama || "") : "";
         if (fileFoto) {
-          const fotoSiap = await kompresGambarProduk(fileFoto);
+          const fotoSiap = await kompresGambarProduk(fileFoto, MAX_FOTO_BYTES);
           const fileName = `${waPenjual}_${Date.now()}.jpg`;
           const upRes = await fetch(`${sb.url}/storage/v1/object/produk-media/${fileName}`, {
             method: "POST",
@@ -835,13 +1013,32 @@
           if (!upRes.ok) throw new Error(`Upload foto gagal (${upRes.status})`);
           imageUrl = `${sb.url}/storage/v1/object/public/produk-media/${fileName}`;
         }
+
+        let videoUrl = idEdit ? (window.urlVideoLama || "") : "";
+        if (fileVideo) {
+          const videoSiap = await kompresVideo1x1(fileVideo);
+          const ext = (videoSiap?.type || "").includes("mp4") ? "mp4" : "webm";
+          const vidName = `${waPenjual}_vid_${Date.now()}.${ext}`;
+          const upVid = await fetch(`${sb.url}/storage/v1/object/produk-media/${vidName}`, {
+            method: "POST",
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": videoSiap?.type || "video/webm", "x-upsert": "true" },
+            body: videoSiap
+          });
+          if (upVid.ok) {
+            videoUrl = `${sb.url}/storage/v1/object/public/produk-media/${vidName}`;
+          }
+        }
+
         const payload = {
           owner_phone: waPenjual, owner_name: namaPemilik, nama_toko: namaToko, name: namaProduk,
           category: kategori, berat_isi: beratIsi || null, price: harga, stok, stock: stok,
-          bahan_baku: bahan, keunggulan, nomor_halal: halal || null, nomor_haki_merk: haki || null,
+          bahan_baku: bahan, keunggulan: deskripsi, description: deskripsi,
+          nomor_halal: halal || null, nomor_haki_merk: haki || null,
           kecamatan, alamat_lengkap: alamat, lat, lng
         };
         if (imageUrl) { payload.foto_url = imageUrl; payload.image_url = imageUrl; }
+        if (videoUrl) { payload.video_url = videoUrl; }
+
         if (idEdit !== null && idEdit !== "") {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`, "PATCH", sb.key, payload);
           if (!res.ok || !res.rows.length) throw new Error("Update gagal / RLS.");
@@ -893,7 +1090,9 @@
       if (!window.penjualTerverifikasi) return alert("Masukkan PIN penjual terlebih dahulu.");
       const p = produkList.find((x) => String(x.id) === String(id));
       if (!p) return;
-      window.produkAktifId = p.id; window.idProdukDiedit = p.id; window.urlMediaLama = p.foto_url || "";
+      window.produkAktifId = p.id; window.idProdukDiedit = p.id;
+      window.urlMediaLama = p.foto_url || "";
+      window.urlVideoLama = p.video_url || "";
       tutupDetailProduk();
       document.getElementById("authModal").classList.remove("hidden");
       tampilkanStep("stepFormPenjual", "Edit Produk");
@@ -903,15 +1102,18 @@
       setVal("pNamaProduk", p.nama || ""); setVal("pKategori", normalisasiKategoriFilter(p.kategori));
       setVal("pBeratIsi", p.berat_isi || ""); setVal("pHarga", p.harga ?? 0);
       setVal("input-stok-produk", p.stok ?? 0); setVal("pBahan", p.bahan_baku || p.bahan || "");
-      setVal("pKeunggulan", p.keunggulan || p.manfaat || ""); setVal("pHalal", p.nomor_halal || "");
-      setVal("pHaki", p.nomor_haki_merk || ""); setVal("pKecamatan", p.kecamatan || "Limo");
-      setVal("pAlamat", p.alamat_lengkap || "");
+      setVal("pKeunggulan", p.deskripsi || p.keunggulan || "");
+      setVal("pHalal", p.nomor_halal || ""); setVal("pHaki", p.nomor_haki_merk || "");
+      setVal("pKecamatan", p.kecamatan || "Limo"); setVal("pAlamat", p.alamat_lengkap || "");
       document.getElementById("btnSimpanProduk").textContent = "Update Produk";
     }
 
     function resetModeEditProduk() {
-      window.idProdukDiedit = null; window.produkAktifId = null; window.urlMediaLama = "";
-      ["pNamaPemilik","pNamaToko","pNamaProduk","pBeratIsi","pHarga","input-stok-produk","pBahan","pKeunggulan","pHalal","pHaki","pAlamat","pFoto"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      window.idProdukDiedit = null; window.produkAktifId = null; window.urlMediaLama = ""; window.urlVideoLama = "";
+      mediaHasilKompres = null; videoHasilKompres = null;
+      ["pNamaPemilik","pNamaToko","pNamaProduk","pBeratIsi","pHarga","input-stok-produk","pBahan","pKeunggulan","pHalal","pHaki","pAlamat","pFoto","pVideo"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      const sf = document.getElementById("statusFotoKompres"); if (sf) sf.textContent = "Foto otomatis di-crop 1:1 & dikompres maksimal 2 MB.";
+      const sv = document.getElementById("statusVideoKompres"); if (sv) sv.textContent = "Video otomatis di-crop 1:1 & dikompres agar kapasitas lebih kecil.";
       document.getElementById("btnSimpanProduk").textContent = "💾 Simpan & Tayangkan Produk";
     }
 
@@ -1022,7 +1224,7 @@
       const sumber = getProdukAktif();
       let list = kategoriAktif === "Semua" ? sumber : sumber.filter((p) => normalisasiKategoriFilter(p.kategori) === kategoriAktif);
       if (kataKunciProduk) {
-        list = list.filter((p) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.toko} ${p.deskripsi} ${p.bahan} ${p.manfaat}`.toLowerCase().includes(kataKunciProduk));
+        list = list.filter((p) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.toko} ${p.deskripsi} ${p.bahan}`.toLowerCase().includes(kataKunciProduk));
       }
       if (!list.length) {
         c.innerHTML = `<div class="col-span-2 bg-white rounded-2xl p-6 text-center border border-gray-200 space-y-2"><p class="text-sm font-bold text-gray-700">Produk "${escapeHTML(kataKunciProduk)}" tidak ditemukan.</p><button type="button" onclick="resetCariProduk()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Reset Pencarian</button></div>`;
@@ -1066,7 +1268,6 @@
     }
     function hitungTarifOjolDepok(km) {
       const jarakAman = Math.max(0.5, Number(km) || 0.5);
-      // Estimasi kurir motor: biaya dasar Rp6.000 + Rp2.200/km (dibulatkan ke Rp500)
       return Math.max(10000, Math.round((6000 + jarakAman * 2200) / 500) * 500);
     }
     async function ambilJarakRuteOSRM(tokoLat, tokoLng, destLat, destLng) {
@@ -1209,7 +1410,7 @@
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
-    /* ================= CS PINTAR (Fuzzy Match + Sinonim + Akurat) ================= */
+    /* ================= CS PINTAR (Tanpa Dobel Deskripsi/Keunggulan) ================= */
     function normMatch(s) {
       return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     }
@@ -1234,8 +1435,7 @@
       return sumber.filter((p) => {
         const rawCorpus = [
           p.nama, p.kategori, p.berat_isi, p.toko, p.kecamatan,
-          p.deskripsi, p.bahan, p.bahan_baku, p.manfaat, p.keunggulan,
-          p.nomor_halal, p.nomor_haki_merk, p.alamat_lengkap
+          p.deskripsi, p.bahan, p.nomor_halal, p.nomor_haki_merk, p.alamat_lengkap
         ].join(" ").toLowerCase();
         const normCorpus = normMatch(rawCorpus);
         return tokens.some((t) => rawCorpus.includes(t) || normCorpus.includes(normMatch(t)));
@@ -1253,8 +1453,6 @@
     }
 
     function sinkronkanTombolWaCS() {}
-
-    function buatTombolWaPenjualHtml() { return ""; }
 
     function tambahKeKeranjangDariCS(id, btnEl) {
       ubahQty(id, 1);
@@ -1316,7 +1514,7 @@
       sinkronkanTombolWaCS();
       if (!csSudahDisapa) {
         document.getElementById("csQuickChips").innerHTML = daftarChipCS.map((l) => `<button type="button" onclick="kirimChipCS('${l}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#047857] border border-emerald-200">${l}</button>`).join("");
-        tambahBalonBot("Assalamu'alaikum! CS Pintar sudah membaca seluruh katalog (nama, deskripsi, bahan, manfaat, harga, stok). Silakan pilih produk atau tanya langsung di sini.");
+        tambahBalonBot("Assalamu'alaikum! CS Pintar sudah membaca seluruh katalog (nama, bahan, deskripsi, harga, stok). Silakan pilih produk atau tanya langsung di sini.");
         csSudahDisapa = true;
       }
     }
@@ -1339,9 +1537,9 @@
       const sumber = getProdukAktif();
       const { tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
       const daftar = sumber.map((p, idx) =>
-        `${idx + 1}. Nama: ${p.nama} | Kategori: ${p.kategori} | Ukuran: ${p.berat_isi || "-"} | Harga: ${formatRupiah(p.harga)} | Stok: ${p.stok} | Toko: ${p.toko} (${p.kecamatan}) | WA Penjual: ${normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN)} | Deskripsi: ${p.deskripsi} | Bahan: ${p.bahan} | Manfaat: ${p.manfaat} | Halal: ${p.nomor_halal || "-"}`
+        `${idx + 1}. Nama: ${p.nama} | Kategori: ${p.kategori} | Ukuran: ${p.berat_isi || "-"} | Harga: ${formatRupiah(p.harga)} | Stok: ${p.stok} | Toko: ${p.toko} (${p.kecamatan}) | WA Penjual: ${normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN)} | Bahan: ${p.bahan} | Deskripsi: ${p.deskripsi} | Halal: ${p.nomor_halal || "-"}`
       ).join("\n");
-      return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah. DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
+      return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah (gunakan satu bagian Deskripsi saja, jangan mengulang keunggulan/manfaat ganda). DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
     }
 
     function jawabLokalCerdas(pertanyaan) {
@@ -1366,7 +1564,7 @@
       }
       const kartu = cocok.slice(0, 3).map((p) =>
         `• <button type="button" onclick="bukaDetailProdukDariCS(${formatIdJs(p.id)})" class="underline font-extrabold text-[#047857]">${escapeHTML(p.nama)}</button> (${escapeHTML(p.berat_isi || "-")}) — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br>` +
-        `  <i>Bahan:</i> ${escapeHTML(p.bahan)} | <i>Manfaat:</i> ${escapeHTML(p.manfaat)}<br>` +
+        `  <i>Bahan:</i> ${escapeHTML(p.bahan)}<br>` +
         `  <i>Deskripsi:</i> ${escapeHTML(p.deskripsi)}`
       ).join("<br><br>");
       return `${kartu}`;
@@ -1388,9 +1586,8 @@
             stok: p.stok,
             toko: p.nama_toko || p.toko || "",
             wa_penjual: normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN),
-            deskripsi: p.deskripsi,
             bahan: p.bahan,
-            manfaat: p.manfaat
+            deskripsi: p.deskripsi
           })),
           history: riwayatChatCS.slice(-6)
         })
@@ -1446,16 +1643,22 @@
     function bukaDetailProduk(id) {
       const p = getProdukAktif().find((x) => String(x.id) === String(id)); if (!p) return;
       window.produkAktifId = p.id;
-      document.getElementById("detail-media-wrap").innerHTML = p.foto_url ? `<img src="${escapeHTML(p.foto_url)}" class="w-full max-h-[45vh] object-contain" />` : `<div class="text-6xl p-10">${p.ikon}</div>`;
+      const mediaWrap = document.getElementById("detail-media-wrap");
+      if (p.video_url) {
+        mediaWrap.innerHTML = `<video src="${escapeHTML(p.video_url)}" controls playsinline autoplay loop muted class="w-full aspect-square max-h-[45vh] object-cover bg-black"></video>`;
+      } else if (p.foto_url) {
+        mediaWrap.innerHTML = `<img src="${escapeHTML(p.foto_url)}" class="w-full aspect-square max-h-[45vh] object-cover" />`;
+      } else {
+        mediaWrap.innerHTML = `<div class="text-6xl p-10">${p.ikon}</div>`;
+      }
       document.getElementById("detail-kategori").textContent = p.kategori;
       const elBerat = document.getElementById("detail-berat");
       if (p.berat_isi) { elBerat.textContent = `⚖️ ${p.berat_isi}`; elBerat.classList.remove("hidden"); } else { elBerat.classList.add("hidden"); }
       document.getElementById("detail-stok").textContent = `Stok: ${p.stok ?? 0}`;
       document.getElementById("detail-nama").textContent = p.nama;
       document.getElementById("detail-harga").textContent = formatRupiah(p.harga);
-      document.getElementById("detail-deskripsi").textContent = p.deskripsi;
       document.getElementById("detail-bahan").textContent = p.bahan;
-      document.getElementById("detail-manfaat").textContent = p.manfaat;
+      document.getElementById("detail-deskripsi").textContent = p.deskripsi;
       document.getElementById("detail-btn-tambah").onclick = () => { ubahQty(p.id, 1); tutupDetailProduk(); };
       document.getElementById("modal-detail-produk").classList.remove("hidden");
     }
