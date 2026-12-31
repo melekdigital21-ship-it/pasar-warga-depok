@@ -638,6 +638,16 @@
       return /^\d+$/.test(str) ? str : `'${str.replace(/'/g, "\\'")}'`;
     }
 
+    function normalisasiVideoUrl(raw, sbUrl = "") {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      if (/^https?:\/\//i.test(val) || val.startsWith("blob:") || val.startsWith("data:")) return val;
+      const base = (sbUrl || getSbConfig().url || "").replace(/\/+$/, "");
+      if (!base) return val;
+      const cleanPath = val.replace(/^\/+/, "").replace(/^produk-media\//, "");
+      return `${base}/storage/v1/object/public/produk-media/${cleanPath}`;
+    }
+
     function normalisasiKategoriFilter(kat) {
       const s = String(kat || "").toLowerCase().trim();
       if (!s || s === "semua") return "Semua";
@@ -806,9 +816,9 @@
       }
       if (statusEl) statusEl.textContent = `Memproses & mengompres video 1:1 utuh (${formatMB(file.size)})...`;
       const hasil = await kompresVideo1x1(file);
-      videoHasilKompres = hasil;
-      if (statusEl && hasil) {
-        statusEl.textContent = `Siap (1:1 utuh): ${formatMB(file.size)} → ${formatMB(hasil.size)}`;
+      videoHasilKompres = hasil || file;
+      if (statusEl && videoHasilKompres) {
+        statusEl.textContent = `Siap (1:1 utuh): ${formatMB(file.size)} → ${formatMB(videoHasilKompres.size)}`;
       }
     }
 
@@ -866,7 +876,8 @@
           const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
           const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
           const fotoFix = item.foto_url || item.image_url || "";
-          const videoFix = item.video_url || item.video || item.media_video || "";
+          const rawVideo = item.video_url || item.video || item.media_video || item.video_path || item.videoUrl || "";
+          const videoFix = normalisasiVideoUrl(rawVideo, sb.url);
           const kecFix = item.kecamatan || "Limo";
           const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
           const rawLat = Number(item.lat);
@@ -936,7 +947,8 @@
       const lat = parseFloat(document.getElementById("inputLat").value);
       const lng = parseFloat(document.getElementById("inputLng").value);
       const fileFoto = (typeof mediaHasilKompres !== "undefined" && mediaHasilKompres) || document.getElementById("pFoto").files[0];
-      const fileVideo = videoHasilKompres || document.getElementById("pVideo")?.files?.[0];
+      const fileVideoMentah = document.getElementById("pVideo")?.files?.[0];
+      const fileVideo = videoHasilKompres || fileVideoMentah;
       const waPenjual = normalisasiWa(document.getElementById("input-wa-penjual")?.value?.trim() || tempPhone || NOMOR_WA_ADMIN);
       const idEdit = window.idProdukDiedit ?? null;
 
@@ -974,12 +986,13 @@
         let videoUrl = idEdit ? (window.urlVideoLama || "") : "";
         let catatanVideo = "";
         if (fileVideo) {
-          const videoSiap = await kompresVideo1x1(fileVideo);
-          const ext = (videoSiap?.type || "").includes("mp4") ? "mp4" : "webm";
+          const videoSiap = (await kompresVideo1x1(fileVideo)) || fileVideo;
+          const mime = videoSiap?.type || fileVideoMentah?.type || "video/mp4";
+          const ext = mime.includes("webm") ? "webm" : "mp4";
           const vidName = `${waPenjual}_vid_${Date.now()}.${ext}`;
           const upVid = await fetch(`${sb.url}/storage/v1/object/produk-media/${vidName}`, {
             method: "POST",
-            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": videoSiap?.type || "video/webm", "x-upsert": "true" },
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": mime, "x-upsert": "true" },
             body: videoSiap
           });
           if (upVid.ok) {
@@ -1598,7 +1611,7 @@
 
     function renderMediaVideoDetail(p) {
       const mediaWrap = document.getElementById("detail-media-wrap");
-      const vidUrl = String(p.video_url || p.video || p.media_video || "").trim();
+      const vidUrl = normalisasiVideoUrl(p.video_url || p.video || p.media_video || p.video_path || p.videoUrl || "");
       if (!vidUrl) return renderMediaFotoDetail(p);
 
       mediaWrap.innerHTML = `
@@ -1626,7 +1639,7 @@
       const p = produkDetailAktif;
       if (!p) return;
       clearTimeout(timerAutoVideoDetail);
-      const vidUrl = String(p.video_url || p.video || p.media_video || "").trim();
+      const vidUrl = normalisasiVideoUrl(p.video_url || p.video || p.media_video || p.video_path || p.videoUrl || "");
       const btnFoto = document.getElementById("btnTabFotoDetail");
       const btnVideo = document.getElementById("btnTabVideoDetail");
       const hint = document.getElementById("detail-media-hint");
@@ -1654,7 +1667,7 @@
       produkDetailAktif = p;
       clearTimeout(timerAutoVideoDetail);
 
-      const vidUrl = String(p.video_url || p.video || p.media_video || "").trim();
+      const vidUrl = normalisasiVideoUrl(p.video_url || p.video || p.media_video || p.video_path || p.videoUrl || "");
       const mediaBar = document.getElementById("detail-media-bar");
       const btnVideo = document.getElementById("btnTabVideoDetail");
       const hint = document.getElementById("detail-media-hint");
