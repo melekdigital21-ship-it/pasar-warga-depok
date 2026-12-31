@@ -713,4 +713,1022 @@
 
         const videoEl = document.createElement("video");
         videoEl.muted = true;
-        video
+        videoEl.playsInline = true;
+        videoEl.preload = "auto";
+        const url = URL.createObjectURL(file);
+        videoEl.src = url;
+
+        const outSide = 540;
+        const canvas = document.createElement("canvas");
+        canvas.width = outSide;
+        canvas.height = outSide;
+        const ctx = canvas.getContext("2d");
+
+        let recorder = null;
+        let stopTimer = null;
+        let rafId = null;
+        let selesai = false;
+
+        const finish = (resultFile) => {
+          if (selesai) return;
+          selesai = true;
+          clearTimeout(stopTimer);
+          cancelAnimationFrame(rafId);
+          URL.revokeObjectURL(url);
+          resolve(resultFile);
+        };
+
+        videoEl.onloadedmetadata = () => {
+          const vw = videoEl.videoWidth || outSide;
+          const vh = videoEl.videoHeight || outSide;
+          const scale = Math.min(outSide / vw, outSide / vh);
+          const dw = Math.max(1, Math.round(vw * scale));
+          const dh = Math.max(1, Math.round(vh * scale));
+          const dx = Math.floor((outSide - dw) / 2);
+          const dy = Math.floor((outSide - dh) / 2);
+
+          const stream = canvas.captureStream(24);
+          try {
+            recorder = new MediaRecorder(stream, {
+              mimeType,
+              videoBitsPerSecond: 750000
+            });
+          } catch (_) {
+            return finish(file);
+          }
+
+          const chunks = [];
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+
+          recorder.onstop = () => {
+            const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+            const blob = new Blob(chunks, { type: mimeType });
+            if (!blob.size || blob.size >= file.size) return finish(file);
+            finish(new File([blob], `produk_1x1.${ext}`, { type: mimeType }));
+          };
+
+          const drawFrame = () => {
+            if (videoEl.paused || videoEl.ended) return;
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, outSide, outSide);
+            ctx.drawImage(videoEl, dx, dy, dw, dh);
+            rafId = requestAnimationFrame(drawFrame);
+          };
+
+          recorder.start(250);
+          videoEl.play().then(() => {
+            drawFrame();
+            const durasiMs = Math.min(maxSeconds * 1000, (videoEl.duration || maxSeconds) * 1000);
+            stopTimer = setTimeout(() => {
+              videoEl.pause();
+              if (recorder && recorder.state !== "inactive") recorder.stop();
+            }, Math.max(1200, durasiMs));
+          }).catch(() => finish(file));
+
+          videoEl.onended = () => {
+            if (recorder && recorder.state !== "inactive") recorder.stop();
+          };
+        };
+
+        videoEl.onerror = () => finish(file);
+      });
+    }
+
+    async function onPilihVideoProduk(inputEl) {
+      const statusEl = document.getElementById("statusVideoKompres");
+      const file = inputEl?.files?.[0];
+      if (!file) {
+        videoHasilKompres = null;
+        if (statusEl) statusEl.textContent = "Video otomatis di-fit 1:1 utuh & dikompres agar lebih ringan.";
+        return;
+      }
+      if (statusEl) statusEl.textContent = `Memproses & mengompres video 1:1 utuh (${formatMB(file.size)})...`;
+      const hasil = await kompresVideo1x1(file);
+      videoHasilKompres = hasil;
+      if (statusEl && hasil) {
+        statusEl.textContent = `Siap (1:1 utuh): ${formatMB(file.size)} → ${formatMB(hasil.size)}`;
+      }
+    }
+
+    function tampilkanSyncBanner(pesan, tipe = "info") {
+      const el = document.getElementById("syncBanner");
+      if (!el) return;
+      el.textContent = pesan;
+      el.className = tipe === "success"
+        ? "mx-3.5 mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-emerald-50 border-emerald-200 text-[#047857]"
+        : "mx-3.5 mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-800";
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function updateIndikatorStatusSupabase(terhubung, ket) {
+      isSupabaseConnected = terhubung;
+      const count = document.getElementById("supabaseCountText");
+      if (count) count.textContent = `${produkList.length} Produk`;
+      const text = document.getElementById("supabaseStatusText");
+      if (text) text.textContent = ket || (terhubung ? "Terhubung Supabase Live" : "Mode Lokal");
+    }
+
+    async function kirimWriteProdukAman(endpoint, method, sbKey, payload) {
+      let payloadAktif = { ...payload };
+      delete payloadAktif.id;
+      for (let i = 0; i < 12; i++) {
+        const res = await fetch(endpoint, {
+          method,
+          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify(payloadAktif)
+        });
+        const text = await res.text().catch(() => "");
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (_) { json = null; }
+        const rows = Array.isArray(json) ? json : [];
+        if (res.ok) return { ok: true, status: res.status, text, json, rows };
+        const match = text.match(/Could not find the '([^']+)' column/i);
+        if (match && (match[1] in payloadAktif)) { delete payloadAktif[match[1]]; continue; }
+        return { ok: false, status: res.status, text, json, rows };
+      }
+      return { ok: false, status: 400, text: "Gagal menyesuaikan kolom skema.", json: null, rows: [] };
+    }
+
+    async function muatProdukDariSupabase(url, key, showBanner = false) {
+      const sb = { url: url || getSbConfig().url, key: key || getSbConfig().key };
+      if (!window.supabase || !sb.url || !sb.key) { updateIndikatorStatusSupabase(false, "Mode Lokal"); return false; }
+      try {
+        sbClient = window.supabase.createClient(sb.url, sb.key);
+        const { data, error } = await sbClient.from("products").select("*").order("created_at", { ascending: false });
+        if (error) throw error;
+        if (!data || !data.length) { produkList = [...defaultProdukLokal]; window.produkList = produkList; renderProduk(); return true; }
+        produkList = data.map((item) => {
+          const kategoriFix = item.category || item.kategori || "Lainnya";
+          const style = pilihIkonKategori(kategoriFix);
+          const rawStok = item.stock !== undefined && item.stock !== null ? item.stock : item.stok;
+          const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
+          const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
+          const fotoFix = item.foto_url || item.image_url || "";
+          const videoFix = item.video_url || item.video || item.media_video || "";
+          const kecFix = item.kecamatan || "Limo";
+          const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
+          const rawLat = Number(item.lat);
+          const rawLng = Number(item.lng);
+          const isDefaultLimo = Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005;
+          const latFix = Number.isFinite(rawLat) && rawLat !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLat : refKec.lat;
+          const lngFix = Number.isFinite(rawLng) && rawLng !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
+          return {
+            id: item.id,
+            nama: item.name || item.nama_produk || "Produk UMKM",
+            kategori: kategoriFix,
+            berat_isi: beratFix,
+            harga: Number(item.price ?? item.harga) || 0,
+            stok: stokFix,
+            toko: item.nama_toko || item.store_name || "Toko Berkah Limo",
+            kecamatan: kecFix,
+            wa: item.owner_phone || NOMOR_WA_ADMIN,
+            deskripsi: item.description || item.deskripsi_produk || item.keunggulan || "Produk UMKM Depok.",
+            bahan: item.bahan_baku || item.bahan || "-",
+            manfaat: item.keunggulan || item.manfaat || "-",
+            foto_url: fotoFix,
+            video_url: videoFix,
+            owner_phone: item.owner_phone || "",
+            owner_name: item.owner_name || "",
+            nama_toko: item.nama_toko || "",
+            bahan_baku: item.bahan_baku || "",
+            keunggulan: item.keunggulan || "",
+            nomor_halal: item.nomor_halal || "",
+            nomor_haki_merk: item.nomor_haki_merk || "",
+            alamat_lengkap: item.alamat_lengkap || "",
+            lat: latFix,
+            lng: lngFix,
+            ikon: style.ikon,
+            warnaBg: style.warnaBg
+          };
+        });
+        window.produkList = produkList;
+        updateIndikatorStatusSupabase(true, "Terhubung Supabase Live");
+        renderKategori(); renderProduk(); renderDaftarProdukSaya(false);
+        if (showBanner) tampilkanSyncBanner(`✓ ${produkList.length} produk disinkronkan.`, "success");
+        return true;
+      } catch (err) {
+        console.warn("Supabase fallback:", err);
+        produkList = [...defaultProdukLokal]; window.produkList = produkList;
+        updateIndikatorStatusSupabase(false, "Mode Lokal (Fallback)");
+        renderProduk();
+        return false;
+      }
+    }
+
+    async function simpanProdukPenjual() {
+      const sb = getSbConfig();
+      const btn = document.getElementById("btnSimpanProduk");
+      const namaPemilik = document.getElementById("pNamaPemilik").value.trim();
+      const namaToko = document.getElementById("pNamaToko").value.trim();
+      const namaProduk = document.getElementById("pNamaProduk").value.trim();
+      const kategori = document.getElementById("pKategori").value;
+      const beratIsi = document.getElementById("pBeratIsi").value.trim();
+      const harga = parseInt(document.getElementById("pHarga").value, 10) || 0;
+      const stok = Math.max(0, parseInt(document.getElementById("input-stok-produk")?.value, 10) || 0);
+      const bahan = document.getElementById("pBahan").value.trim();
+      const keunggulan = document.getElementById("pKeunggulan").value.trim();
+      const halal = document.getElementById("pHalal").value.trim();
+      const haki = document.getElementById("pHaki").value.trim();
+      const kecamatan = document.getElementById("pKecamatan").value;
+      const alamat = document.getElementById("pAlamat").value.trim();
+      const lat = parseFloat(document.getElementById("inputLat").value);
+      const lng = parseFloat(document.getElementById("inputLng").value);
+      const fileFoto = (typeof mediaHasilKompres !== "undefined" && mediaHasilKompres) || document.getElementById("pFoto").files[0];
+      const fileVideo = videoHasilKompres || document.getElementById("pVideo")?.files?.[0];
+      const waPenjual = normalisasiWa(document.getElementById("input-wa-penjual")?.value?.trim() || tempPhone || NOMOR_WA_ADMIN);
+      const idEdit = window.idProdukDiedit ?? null;
+
+      const cekWajib = [
+        ["pNamaPemilik", namaPemilik, "Nama Pemilik"],
+        ["pNamaToko", namaToko, "Nama Toko"],
+        ["pNamaProduk", namaProduk, "Nama Produk"],
+        ["pHarga", harga > 0 ? String(harga) : "", "Harga (lebih dari 0)"],
+        ["pBahan", bahan, "Bahan"],
+        ["pKeunggulan", keunggulan, "Keunggulan"],
+        ["pAlamat", alamat, "Alamat Lengkap"]
+      ];
+      const fieldKosong = cekWajib.find(([, val]) => !String(val || "").trim());
+      if (fieldKosong) {
+        const elKosong = document.getElementById(fieldKosong[0]);
+        elKosong?.scrollIntoView({ behavior: "smooth", block: "center" });
+        elKosong?.focus();
+        return alert(`Kolom wajib "${fieldKosong[2]}" belum diisi.`);
+      }
+      if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
+      try {
+        let imageUrl = idEdit ? (window.urlMediaLama || "") : "";
+        if (fileFoto) {
+          const fotoSiap = await kompresGambarProduk(fileFoto);
+          const fileName = `${waPenjual}_${Date.now()}.jpg`;
+          const upRes = await fetch(`${sb.url}/storage/v1/object/produk-media/${fileName}`, {
+            method: "POST",
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": fotoSiap.type || "image/jpeg", "x-upsert": "true" },
+            body: fotoSiap
+          });
+          if (!upRes.ok) throw new Error(`Upload foto gagal (${upRes.status})`);
+          imageUrl = `${sb.url}/storage/v1/object/public/produk-media/${fileName}`;
+        }
+
+        let videoUrl = idEdit ? (window.urlVideoLama || "") : "";
+        let catatanVideo = "";
+        if (fileVideo) {
+          const videoSiap = await kompresVideo1x1(fileVideo);
+          const ext = (videoSiap?.type || "").includes("mp4") ? "mp4" : "webm";
+          const vidName = `${waPenjual}_vid_${Date.now()}.${ext}`;
+          const upVid = await fetch(`${sb.url}/storage/v1/object/produk-media/${vidName}`, {
+            method: "POST",
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": videoSiap?.type || "video/webm", "x-upsert": "true" },
+            body: videoSiap
+          });
+          if (upVid.ok) {
+            videoUrl = `${sb.url}/storage/v1/object/public/produk-media/${vidName}`;
+          } else {
+            catatanVideo = `\n(Catatan: upload video gagal ${upVid.status} — cek izin bucket/MIME produk-media di Supabase)`;
+          }
+        }
+
+        const payload = {
+          owner_phone: waPenjual, owner_name: namaPemilik, nama_toko: namaToko, name: namaProduk,
+          category: kategori, berat_isi: beratIsi || null, price: harga, stok, stock: stok,
+          bahan_baku: bahan, keunggulan, nomor_halal: halal || null, nomor_haki_merk: haki || null,
+          kecamatan, alamat_lengkap: alamat, lat, lng
+        };
+        if (imageUrl) { payload.foto_url = imageUrl; payload.image_url = imageUrl; }
+        if (videoUrl) { payload.video_url = videoUrl; }
+        if (idEdit !== null && idEdit !== "") {
+          const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`, "PATCH", sb.key, payload);
+          if (!res.ok || !res.rows.length) throw new Error("Update gagal / RLS.");
+          alert("Produk berhasil diperbarui!" + catatanVideo);
+        } else {
+          const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products`, "POST", sb.key, payload);
+          if (!res.ok) throw new Error("Insert gagal / RLS.");
+          alert("Produk berhasil ditambahkan!" + catatanVideo);
+        }
+        resetModeEditProduk(); tutupAuthModal();
+        await muatProdukDariSupabase(sb.url, sb.key, true);
+      } catch (err) {
+        alert("Error: " + (err?.message || String(err)));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = (window.idProdukDiedit !== null && window.idProdukDiedit !== "") ? "Update Produk" : "💾 Simpan & Tayangkan Produk"; }
+      }
+    }
+
+    async function hapusProdukPenjual(id) {
+      if (!window.penjualTerverifikasi) return alert("Masukkan PIN penjual terlebih dahulu.");
+      const target = produkList.find((x) => String(x.id) === String(id));
+      if (!confirm(`Yakin ingin menghapus produk "${target ? target.nama : id}"?`)) return;
+      const sb = getSbConfig();
+      const res = await fetch(`${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(id))}`, {
+        method: "DELETE", headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, Prefer: "return=representation" }
+      });
+      if (!res.ok) return alert("Gagal menghapus produk.");
+      await muatProdukDariSupabase(sb.url, sb.key, true);
+    }
+
+    function renderDaftarProdukSaya(tampilkanSemua = false) {
+      const wrap = document.getElementById("daftarProdukSaya");
+      if (!wrap) return;
+      const waAktif = normalisasiWa(document.getElementById("input-wa-penjual")?.value || NOMOR_WA_ADMIN);
+      let list = produkList.filter((p) => normalisasiWa(p.owner_phone || p.wa || "") === waAktif);
+      if (!list.length && !tampilkanSemua) {
+        wrap.innerHTML = `<div class="flex items-center justify-between gap-2 text-gray-600"><span>Tidak ada produk untuk WA ${waAktif}.</span><button type="button" onclick="renderDaftarProdukSaya(true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold cursor-pointer">Lihat Semua (${produkList.length})</button></div>`;
+        return;
+      }
+      if (tampilkanSemua) list = produkList;
+      wrap.innerHTML = list.map((p) => {
+        const btnEdit = window.penjualTerverifikasi ? `<button type="button" onclick="bukaEditDariDaftar(${formatIdJs(p.id)})" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold text-[11px]">Edit</button>` : `<span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Kunci PIN</span>`;
+        const btnHapus = window.penjualTerverifikasi ? `<button type="button" onclick="hapusProdukPenjual(${formatIdJs(p.id)})" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-600 text-white font-extrabold text-[11px]">Hapus</button>` : "";
+        return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-emerald-100"><div class="min-w-0"><div class="font-bold text-gray-900 truncate">${escapeHTML(p.nama)}</div><div class="text-[11px] text-gray-600">Stok: ${p.stok ?? 0} • ${formatRupiah(p.harga)}</div></div><div class="flex items-center gap-1.5 shrink-0">${btnEdit}${btnHapus}</div></div>`;
+      }).join("");
+    }
+
+    function bukaEditDariDaftar(id) {
+      if (!window.penjualTerverifikasi) return alert("Masukkan PIN penjual terlebih dahulu.");
+      const p = produkList.find((x) => String(x.id) === String(id));
+      if (!p) return;
+      window.produkAktifId = p.id; window.idProdukDiedit = p.id;
+      window.urlMediaLama = p.foto_url || "";
+      window.urlVideoLama = p.video_url || "";
+      tutupDetailProduk();
+      document.getElementById("authModal").classList.remove("hidden");
+      tampilkanStep("stepFormPenjual", "Edit Produk");
+      const setVal = (idEl, val) => { const el = document.getElementById(idEl); if (el) el.value = val ?? ""; };
+      setVal("input-wa-penjual", p.owner_phone || p.wa || NOMOR_WA_ADMIN);
+      setVal("pNamaPemilik", p.owner_name || ""); setVal("pNamaToko", p.nama_toko || p.toko || "");
+      setVal("pNamaProduk", p.nama || ""); setVal("pKategori", normalisasiKategoriFilter(p.kategori));
+      setVal("pBeratIsi", p.berat_isi || ""); setVal("pHarga", p.harga ?? 0);
+      setVal("input-stok-produk", p.stok ?? 0); setVal("pBahan", p.bahan_baku || p.bahan || "");
+      setVal("pKeunggulan", p.keunggulan || p.manfaat || ""); setVal("pHalal", p.nomor_halal || "");
+      setVal("pHaki", p.nomor_haki_merk || ""); setVal("pKecamatan", p.kecamatan || "Limo");
+      setVal("pAlamat", p.alamat_lengkap || "");
+      document.getElementById("btnSimpanProduk").textContent = "Update Produk";
+    }
+
+    function resetModeEditProduk() {
+      window.idProdukDiedit = null; window.produkAktifId = null; window.urlMediaLama = ""; window.urlVideoLama = "";
+      videoHasilKompres = null;
+      ["pNamaPemilik","pNamaToko","pNamaProduk","pBeratIsi","pHarga","input-stok-produk","pBahan","pKeunggulan","pHalal","pHaki","pAlamat","pFoto","pVideo"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      const sv = document.getElementById("statusVideoKompres"); if (sv) sv.textContent = "Video otomatis di-fit 1:1 utuh & dikompres agar lebih ringan.";
+      document.getElementById("btnSimpanProduk").textContent = "💾 Simpan & Tayangkan Produk";
+    }
+
+    function togglePanelDaftarPenjual(forceState) {
+      const panel = document.getElementById("panelDaftarPenjualBaru");
+      if (!panel) return;
+      const buka = typeof forceState === "boolean" ? forceState : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !buka);
+    }
+
+    async function daftarPenjualBaru() {
+      const statusEl = document.getElementById("statusDaftarPenjual");
+      const waNorm = normalisasiWa(document.getElementById("regWaPenjual")?.value || "");
+      const namaPemilik = (document.getElementById("regNamaPemilik")?.value || "").trim();
+      const namaToko = (document.getElementById("regNamaToko")?.value || "").trim();
+      const pin = (document.getElementById("regPinPenjual")?.value || "").trim();
+      if (!waNorm || waNorm.length < 10 || !namaPemilik || !namaToko || !/^\d{4,6}$/.test(pin)) {
+        if (statusEl) statusEl.textContent = "Lengkapi WA, Nama Pemilik, Nama Toko, dan PIN 4–6 angka.";
+        return;
+      }
+      const sb = getSbConfig();
+      let tersimpan = false;
+      try {
+        if (sb.url && sb.key) {
+          const res = await fetch(`${sb.url}/rest/v1/pasar_warga_users`, {
+            method: "POST",
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": "application/json", Prefer: "return=representation" },
+            body: JSON.stringify({ phone: waNorm, pin, role: "seller", owner_name: namaPemilik, nama_toko: namaToko })
+          });
+          tersimpan = res.ok;
+        }
+        localStorage.setItem("pw_user", JSON.stringify({ phone: waNorm, pin, role: "seller", owner_name: namaPemilik, nama_toko: namaToko }));
+        document.getElementById("input-wa-penjual").value = waNorm;
+        document.getElementById("input-pin-penjual").value = pin;
+        document.getElementById("pNamaPemilik").value = namaPemilik;
+        document.getElementById("pNamaToko").value = namaToko;
+        tempPhone = waNorm; window.penjualTerverifikasi = true;
+        document.getElementById("status-pin-penjual").textContent = tersimpan ? "Terdaftar di Supabase & aktif." : "Aktif di perangkat ini.";
+        togglePanelDaftarPenjual(false); renderDaftarProdukSaya(false);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Gagal daftar: " + (err?.message || "");
+      }
+    }
+
+    let hitungKlikLogo = 0, timerKlikLogo = null;
+    function klikLogoPenjual() { hitungKlikLogo++; clearTimeout(timerKlikLogo); timerKlikLogo = setTimeout(() => { hitungKlikLogo = 0; }, 1500); if (hitungKlikLogo >= 3) { hitungKlikLogo = 0; bukaModalPenjualAman(); } }
+    function bukaModalPenjualAman() { document.getElementById("authModal")?.classList.remove("hidden"); tampilkanStep("stepFormPenjual", window.idProdukDiedit ? "Edit Produk" : "Kelola Produk Penjual"); }
+    function bukaAuthModal() { bukaModalPenjualAman(); }
+    function tutupAuthModal() { document.getElementById("authModal")?.classList.add("hidden"); }
+    function tampilkanStep(stepId, title) {
+      ["stepLogin","stepPilihPeran","stepFormPenjual","stepFormPembeli"].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+      document.getElementById(stepId)?.classList.remove("hidden");
+      document.getElementById("authModalTitle").textContent = title;
+      if (stepId === "stepFormPenjual") { initMapPicker("mapPenjual"); renderDaftarProdukSaya(false); }
+    }
+
+    async function bukaProdukDenganPin() {
+      const statusEl = document.getElementById("status-pin-penjual");
+      const waNorm = normalisasiWa(document.getElementById("input-wa-penjual")?.value || "");
+      const pinInput = (document.getElementById("input-pin-penjual")?.value || "").trim();
+      let valid = false;
+      try {
+        const localUser = JSON.parse(localStorage.getItem("pw_user") || "null");
+        if (localUser && normalisasiWa(localUser.phone) === waNorm && String(localUser.pin || "") === pinInput) valid = true;
+      } catch (_) {}
+      if (!valid) {
+        const sb = getSbConfig();
+        const res = await fetch(`${sb.url}/rest/v1/pasar_warga_users?phone=eq.${encodeURIComponent(waNorm)}&select=phone,pin,role`, { headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` } });
+        if (res.ok) { const rows = await res.json(); if (rows?.[0] && String(rows[0].pin || "") === pinInput) valid = true; }
+      }
+      window.penjualTerverifikasi = valid;
+      if (statusEl) statusEl.textContent = valid ? "Terverifikasi. Klik Edit atau Hapus pada produk." : "PIN salah atau nomor WA belum terdaftar.";
+      renderDaftarProdukSaya(false);
+    }
+
+    function initMapPicker(elementId, lat = -6.3775, lng = 106.7826) {
+      setTimeout(() => {
+        const el = document.getElementById(elementId);
+        if (!el || !window.L) return;
+        if (currentMap) currentMap.remove();
+        currentMap = L.map(elementId).setView([lat, lng], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(currentMap);
+        currentMarker = L.marker([lat, lng], { draggable: true }).addTo(currentMap);
+        updateCoords(lat, lng);
+        currentMarker.on("dragend", () => { const p = currentMarker.getLatLng(); updateCoords(p.lat, p.lng); });
+        currentMap.on("click", (e) => { currentMarker.setLatLng(e.latlng); updateCoords(e.latlng.lat, e.latlng.lng); });
+      }, 200);
+    }
+    function updateCoords(lat, lng) {
+      document.getElementById("inputLat").value = lat.toFixed(6); document.getElementById("inputLng").value = lng.toFixed(6);
+      const lbl = document.getElementById("labelKoordinatPenjual"); if (lbl) lbl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    }
+    function ambilLokasiGPS() {
+      navigator.geolocation?.getCurrentPosition((pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        if (currentMap && currentMarker) { currentMap.setView([lat, lng], 16); currentMarker.setLatLng([lat, lng]); }
+        updateCoords(lat, lng);
+      }, () => alert("Gagal membaca GPS."));
+    }
+
+    function renderKategori() {
+      document.getElementById("kategoriContainer").innerHTML = daftarKategori.map((kat) => `<button type="button" onclick="pilihKategori('${kat}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border-2 ${kat === kategoriAktif ? "bg-[#059669] text-white border-[#059669]" : "bg-white text-gray-700 border-gray-200"}">${kat}</button>`).join("");
+    }
+    function pilihKategori(kat) { kategoriAktif = kat; renderKategori(); renderProduk(); }
+
+    function renderProduk() {
+      const c = document.getElementById("daftarProduk");
+      const sumber = getProdukAktif();
+      let list = kategoriAktif === "Semua" ? sumber : sumber.filter((p) => normalisasiKategoriFilter(p.kategori) === kategoriAktif);
+      if (kataKunciProduk) {
+        list = list.filter((p) => `${p.nama} ${p.kategori} ${p.berat_isi || ""} ${p.toko} ${p.deskripsi} ${p.bahan} ${p.manfaat}`.toLowerCase().includes(kataKunciProduk));
+      }
+      if (!list.length) {
+        c.innerHTML = `<div class="col-span-2 bg-white rounded-2xl p-6 text-center border border-gray-200 space-y-2"><p class="text-sm font-bold text-gray-700">Produk "${escapeHTML(kataKunciProduk)}" tidak ditemukan.</p><button type="button" onclick="resetCariProduk()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Reset Pencarian</button></div>`;
+        return;
+      }
+      c.innerHTML = list.map((p) => {
+        const idJs = formatIdJs(p.id);
+        const qty = keranjang[p.id] || 0;
+        const aksi = qty === 0
+          ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold rounded-xl">+ Tambah</button>`
+          : `<div class="w-full flex items-center justify-between bg-orange-50 border-2 border-[#EA580C] rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="font-extrabold text-xs">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
+        const mediaGrid = p.foto_url
+          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-cover" />`
+          : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
+        const badgeVideo = p.video_url
+          ? `<span class="absolute bottom-2 right-2 bg-gray-950/85 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">▶ Video</span>`
+          : "";
+        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
+      }).join("");
+    }
+
+    function ubahQty(id, d) { const n = (keranjang[id] || 0) + d; if (n <= 0) delete keranjang[id]; else keranjang[id] = n; renderProduk(); updateBarKeranjang(); renderIsiKeranjang(); hitungTotalCheckout(); }
+    function kosongkanKeranjang() { keranjang = {}; renderProduk(); updateBarKeranjang(); renderIsiKeranjang(); hitungTotalCheckout(); }
+    function getRingkasanBelanja() {
+      const sumber = getProdukAktif();
+      let totalItem = 0, subtotal = 0; const items = [];
+      Object.keys(keranjang).forEach((k) => { const p = sumber.find((x) => String(x.id) === String(k)); if (p) { const qty = keranjang[k]; totalItem += qty; subtotal += p.harga * qty; items.push({ ...p, qty, total: p.harga * qty }); } });
+      return { totalItem, subtotal, items };
+    }
+    function updateBarKeranjang() {
+      const { totalItem, subtotal } = getRingkasanBelanja();
+      document.getElementById("barTotalItem").textContent = String(totalItem);
+      document.getElementById("barTotalHarga").textContent = formatRupiah(subtotal);
+      document.getElementById("headerCartBadge").textContent = String(totalItem);
+    }
+
+    /* ================= PETA & ESTIMASI OJEK ONLINE ================= */
+    function hitungJarakKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function hitungTarifOjolDepok(km) {
+      const jarakAman = Math.max(0.5, Number(km) || 0.5);
+      // Estimasi kurir motor: biaya dasar Rp6.000 + Rp2.200/km (dibulatkan ke Rp500)
+      return Math.max(10000, Math.round((6000 + jarakAman * 2200) / 500) * 500);
+    }
+    async function ambilJarakRuteOSRM(tokoLat, tokoLng, destLat, destLng) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3000);
+        const url = `https://router.project-osrm.org/route/v1/driving/${tokoLng},${tokoLat};${destLng},${destLat}?overview=full&geometries=geojson`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const route = data?.routes?.[0];
+        if (!route || !Number.isFinite(Number(route.distance))) return null;
+        const coords = Array.isArray(route.geometry?.coordinates)
+          ? route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+          : null;
+        return { km: Number((route.distance / 1000).toFixed(1)), coords };
+      } catch (_) {
+        return null;
+      }
+    }
+    function getTitikTokoAktif() {
+      const { items } = getRingkasanBelanja();
+      const first = items[0] || getProdukAktif()[0];
+      const kec = first?.kecamatan || "Limo";
+      const refKec = KOORDINAT_KECAMATAN[kec] || KOORDINAT_KECAMATAN["Limo"];
+      const rawLat = Number(first?.lat);
+      const rawLng = Number(first?.lng);
+      const isDefaultLimo = Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005;
+      const lat = Number.isFinite(rawLat) && rawLat !== 0 && !(kec !== "Limo" && isDefaultLimo) ? rawLat : refKec.lat;
+      const lng = Number.isFinite(rawLng) && rawLng !== 0 && !(kec !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
+      return { lat, lng, kecamatan: kec, toko: first?.nama_toko || first?.toko || "Toko Berkah Limo" };
+    }
+    function initMapCheckout(destLat, destLng) {
+      const el = document.getElementById("mapCheckout");
+      if (!el || !window.L) return;
+      const toko = getTitikTokoAktif();
+      let seqRute = 0;
+      setTimeout(() => {
+        if (mapCheckout) mapCheckout.remove();
+        mapCheckout = L.map("mapCheckout").setView([destLat, destLng], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(mapCheckout);
+        L.circleMarker([toko.lat, toko.lng], { radius: 7, color: "#059669", fillColor: "#10B981", fillOpacity: 0.9 }).addTo(mapCheckout).bindPopup(`Asal: ${toko.toko} (${toko.kecamatan})`);
+        markerCheckout = L.marker([destLat, destLng], { draggable: true }).addTo(mapCheckout);
+        const updateLine = async (lat, lng) => {
+          const currentSeq = ++seqRute;
+          const garisLurusKm = hitungJarakKm(toko.lat, toko.lng, lat, lng);
+          const estimasiAwalKm = Number((garisLurusKm * 1.35).toFixed(1));
+          jarakOjolKm = estimasiAwalKm;
+          ongkirOjolPeta = hitungTarifOjolDepok(estimasiAwalKm);
+          isRuteJalanRaya = false;
+          if (lineCheckout) mapCheckout.removeLayer(lineCheckout);
+          lineCheckout = L.polyline([[toko.lat, toko.lng], [lat, lng]], { color: "#EA580C", dashArray: "5,6" }).addTo(mapCheckout);
+          document.getElementById("labelJarakOjol").textContent = `Jarak: ± ${jarakOjolKm} km (${toko.kecamatan} → tujuan)`;
+          document.getElementById("labelTarifOjol").textContent = `Tarif: ± ${formatRupiah(ongkirOjolPeta)}`;
+          hitungTotalCheckout();
+
+          const rute = await ambilJarakRuteOSRM(toko.lat, toko.lng, lat, lng);
+          if (!rute || currentSeq !== seqRute || !mapCheckout) return;
+          jarakOjolKm = rute.km;
+          ongkirOjolPeta = hitungTarifOjolDepok(rute.km);
+          isRuteJalanRaya = true;
+          if (lineCheckout) mapCheckout.removeLayer(lineCheckout);
+          lineCheckout = L.polyline(rute.coords || [[toko.lat, toko.lng], [lat, lng]], { color: "#EA580C", weight: 3.5 }).addTo(mapCheckout);
+          mapCheckout.fitBounds(lineCheckout.getBounds(), { padding: [18, 18] });
+          document.getElementById("labelJarakOjol").textContent = `Jarak: ${jarakOjolKm} km rute (${toko.kecamatan} → tujuan)`;
+          document.getElementById("labelTarifOjol").textContent = `Tarif: ± ${formatRupiah(ongkirOjolPeta)}`;
+          hitungTotalCheckout();
+        };
+        updateLine(destLat, destLng);
+        markerCheckout.on("dragend", () => { const p = markerCheckout.getLatLng(); updateLine(p.lat, p.lng); });
+        mapCheckout.on("click", (e) => { markerCheckout.setLatLng(e.latlng); updateLine(e.latlng.lat, e.latlng.lng); });
+      }, 180);
+    }
+    function sinkronPetaKeKecamatan() {
+      const opt = document.getElementById("kecamatanPembeli").selectedOptions[0];
+      const lat = parseFloat(opt?.dataset?.lat) || -6.3775;
+      const lng = parseFloat(opt?.dataset?.lng) || 106.7826;
+      initMapCheckout(lat, lng);
+      hitungTotalCheckout();
+    }
+    function pakaiGPSPembeli() {
+      navigator.geolocation?.getCurrentPosition((pos) => {
+        initMapCheckout(pos.coords.latitude, pos.coords.longitude);
+      }, () => alert("Gagal membaca GPS pembeli."));
+    }
+
+    function bukaModalKeranjang() {
+      renderIsiKeranjang();
+      const m = document.getElementById("modalKeranjang"); m.classList.remove("hidden"); m.classList.add("flex");
+      sinkronPetaKeKecamatan();
+    }
+    function renderIsiKeranjang() {
+      const c = document.getElementById("listItemKeranjang"); const { items } = getRingkasanBelanja();
+      c.innerHTML = items.length ? items.map((i) => `<div class="flex justify-between items-center bg-white p-2.5 rounded-xl border text-xs font-bold"><span>${escapeHTML(i.nama)}${i.berat_isi ? ` (${escapeHTML(i.berat_isi)})` : ""} (${i.qty}x)</span><span class="text-[#047857]">${formatRupiah(i.total)}</span></div>`).join("") : `<p class="text-xs text-gray-500 text-center py-4">Keranjang masih kosong.</p>`;
+    }
+    function hitungTotalCheckout() {
+      const { subtotal } = getRingkasanBelanja();
+      const opt = document.getElementById("kecamatanPembeli").selectedOptions[0];
+      const ongkirKec = parseInt(opt.dataset.ongkir, 10) || 10000;
+      const ongkirEstimasi = ongkirOjolPeta || ongkirKec;
+      const badgeOngkir = document.getElementById("badgeOngkir");
+      if (badgeOngkir) {
+        const prefixRute = isRuteJalanRaya ? "rute " : "± ";
+        badgeOngkir.textContent = ongkirOjolPeta ? `± ${formatRupiah(ongkirOjolPeta)} (${prefixRute}${jarakOjolKm} km)` : `± ${opt.dataset.range}`;
+      }
+      const mode = document.querySelector('input[name="pengiriman"]:checked').value;
+      const ongkir = mode === "antarwarga" && subtotal > 0 ? ongkirEstimasi : 0;
+      document.getElementById("checkoutSubtotal").textContent = formatRupiah(subtotal);
+      document.getElementById("checkoutOngkir").textContent = formatRupiah(ongkir);
+      document.getElementById("checkoutTotal").textContent = formatRupiah(subtotal + ongkir);
+    }
+
+    async function prosesCheckoutKeWA() {
+      const { items, subtotal } = getRingkasanBelanja();
+      if (!items.length) return alert("Keranjang masih kosong.");
+      const toko = getTitikTokoAktif();
+      const waTujuan = normalisasiWa(items[0]?.owner_phone || items[0]?.wa || NOMOR_WA_ADMIN) || NOMOR_WA_ADMIN;
+      const nama = document.getElementById("namaPembeli").value.trim() || "Warga Depok";
+      const wa = document.getElementById("waPembeli").value.trim() || "-";
+      const kec = document.getElementById("kecamatanPembeli").value;
+      const alamat = document.getElementById("alamatPembeli").value.trim() || "-";
+      const bayar = document.querySelector('input[name="pembayaran"]:checked').value;
+      const mode = document.querySelector('input[name="pengiriman"]:checked').value;
+      const ongkirTeks = document.getElementById("checkoutOngkir").textContent;
+      const totalTeks = document.getElementById("checkoutTotal").textContent;
+      const infoJarak = mode === "antarwarga" && jarakOjolKm
+        ? ` (${toko.kecamatan} → ${kec}, ${jarakOjolKm} km${isRuteJalanRaya ? " rute" : " perkiraan"})`
+        : "";
+      const catatanOngkir = mode === "antarwarga"
+        ? "\n_Catatan: Ongkir di atas hanya estimasi awal; tarif final mengikuti aplikasi/driver saat pemesanan._"
+        : "";
+
+      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nEstimasi Ongkir${infoJarak}: ${ongkirTeks}\nEstimasi Total: ${totalTeks}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}${catatanOngkir}`;
+      document.getElementById("teksPratinjauWA").textContent = teksPesanWATerakhir;
+      document.getElementById("linkKirimWA").href = `https://wa.me/${waTujuan}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
+      const m = document.getElementById("modalPratinjauWA"); m.classList.remove("hidden"); m.classList.add("flex");
+    }
+    function salinTeksWA() { navigator.clipboard?.writeText(teksPesanWATerakhir).catch(() => {}); }
+    function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
+
+    /* ================= CS PINTAR (Fuzzy Match + Sinonim + Akurat) ================= */
+    function normMatch(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function perluasTokenPertanyaan(pertanyaan) {
+      const q = String(pertanyaan || "").toLowerCase();
+      const stopWords = new Set(["ada","kah","apa","berapa","harga","stok","info","yang","dan","untuk","nya","kak","min","dong","bisa","jual","beli","produk","daftar","ukuran","list","tentang"]);
+      const base = q.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(w));
+      const expanded = new Set(base);
+      const qNorm = normMatch(q);
+      if (qNorm.includes("sapir") || qNorm.includes("lerak")) {
+        ["sapir", "sapircling", "lerak", "sabun", "cuci", "piring", "nanas"].forEach((t) => expanded.add(t));
+      }
+      if (qNorm.includes("kopi")) ["kopi", "juwara"].forEach((t) => expanded.add(t));
+      return Array.from(expanded);
+    }
+
+    function cariProdukLengkap(pertanyaan) {
+      const sumber = getProdukAktif();
+      const tokens = perluasTokenPertanyaan(pertanyaan);
+      if (!tokens.length) return [];
+      return sumber.filter((p) => {
+        const rawCorpus = [
+          p.nama, p.kategori, p.berat_isi, p.toko, p.kecamatan,
+          p.deskripsi, p.bahan, p.bahan_baku, p.manfaat, p.keunggulan,
+          p.nomor_halal, p.nomor_haki_merk, p.alamat_lengkap
+        ].join(" ").toLowerCase();
+        const normCorpus = normMatch(rawCorpus);
+        return tokens.some((t) => rawCorpus.includes(t) || normCorpus.includes(normMatch(t)));
+      });
+    }
+
+    function dapatkanWaPenjualAktif(pertanyaan = "") {
+      const sumber = getProdukAktif();
+      const cocok = cariProdukLengkap(pertanyaan);
+      let target = cocok[0] || (window.produkAktifId ? sumber.find((p) => String(p.id) === String(window.produkAktifId)) : null) || sumber[0] || null;
+      const wa = normalisasiWa(target?.owner_phone || target?.wa || NOMOR_WA_ADMIN) || NOMOR_WA_ADMIN;
+      const tampilNomor = wa.startsWith("62") ? "0" + wa.slice(2) : wa;
+      const namaToko = target?.nama_toko || target?.toko || "Penjual Toko Berkah Limo";
+      return { wa, tampilNomor, namaToko, produk: target };
+    }
+
+    function sinkronkanTombolWaCS() {}
+
+    function buatTombolWaPenjualHtml() { return ""; }
+
+    function tambahKeKeranjangDariCS(id, btnEl) {
+      ubahQty(id, 1);
+      if (btnEl) {
+        const labelAsli = btnEl.dataset.label || "+ Keranjang";
+        btnEl.textContent = "✓ Masuk";
+        btnEl.classList.remove("bg-[#EA580C]", "hover:bg-[#C2410C]");
+        btnEl.classList.add("bg-[#059669]");
+        setTimeout(() => {
+          btnEl.textContent = labelAsli;
+          btnEl.classList.remove("bg-[#059669]");
+          btnEl.classList.add("bg-[#EA580C]", "hover:bg-[#C2410C]");
+        }, 900);
+      }
+    }
+
+    function bukaDetailProdukDariCS(id) {
+      tutupModal("modalCS");
+      bukaDetailProduk(id);
+    }
+
+    function formatDaftarHargaUkuran() {
+      const sumber = getProdukAktif();
+      if (!sumber.length) return "";
+      const kartu = sumber.map((p) => {
+        const idJs = formatIdJs(p.id);
+        const stokNum = Number(p.stok ?? 0);
+        const stokLabel = stokNum > 0 ? `Stok ${stokNum}` : "Habis";
+        const ukuranLabel = p.berat_isi ? ` • ${escapeHTML(p.berat_isi)}` : "";
+        const tokoLabel = p.nama_toko || p.toko || "";
+        const thumb = p.foto_url
+          ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}\\'>${p.ikon || "📦"}</div>'" class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0" />`
+          : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}">${p.ikon || "📦"}</div>`;
+        const tombol = stokNum > 0
+          ? `<button type="button" data-label="+ Keranjang" onclick="event.stopPropagation(); tambahKeKeranjangDariCS(${idJs}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
+          : `<span class="shrink-0 px-2 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">Habis</span>`;
+        return `<div role="button" tabindex="0" onclick="bukaDetailProdukDariCS(${idJs})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bukaDetailProdukDariCS(${idJs});}" class="flex items-center gap-2.5 bg-[#FFFDF5] hover:bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 cursor-pointer transition">` +
+          `${thumb}` +
+          `<div class="min-w-0 flex-1">` +
+            `<div class="text-xs font-extrabold text-gray-900 leading-snug underline decoration-emerald-300/80 underline-offset-2">${escapeHTML(p.nama)}</div>` +
+            `<div class="text-[10px] text-gray-500 truncate">${escapeHTML(p.kategori)}${ukuranLabel}${tokoLabel ? ` • ${escapeHTML(tokoLabel)}` : ""}</div>` +
+            `<div class="flex items-center justify-between gap-1 mt-0.5">` +
+              `<span class="text-xs font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span>` +
+              `<span class="text-[10px] font-semibold text-gray-500">${stokLabel}</span>` +
+            `</div>` +
+          `</div>` +
+          `${tombol}` +
+        `</div>`;
+      }).join("");
+      return `<div class="space-y-2">` +
+        `<div class="text-xs font-extrabold text-[#047857]">📦 Katalog Lengkap Toko Berkah Limo <span class="font-semibold text-gray-500">(ketuk produk untuk lihat detail)</span>:</div>` +
+        `<div class="space-y-2">${kartu}</div>` +
+        `<p class="text-xs text-gray-700 pt-1">Halo Kak, silakan ketuk produk untuk melihat detailnya atau klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p>` +
+      `</div>`;
+    }
+
+    function bukaModalCS() {
+      const m = document.getElementById("modalCS"); m.classList.remove("hidden"); m.classList.add("flex");
+      sinkronkanTombolWaCS();
+      if (!csSudahDisapa) {
+        document.getElementById("csQuickChips").innerHTML = daftarChipCS.map((l) => `<button type="button" onclick="kirimChipCS('${l}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-[#047857] border border-emerald-200">${l}</button>`).join("");
+        tambahBalonBot("Assalamu'alaikum! CS Pintar sudah membaca seluruh katalog (nama, deskripsi, bahan, manfaat, harga, stok). Silakan pilih produk atau tanya langsung di sini.");
+        csSudahDisapa = true;
+      }
+    }
+    function kirimChipCS(t) { document.getElementById("csInput").value = t; kirimPesanCS(); }
+
+    function tambahBalonUser(teks) {
+      const b = document.getElementById("csChatBody");
+      b.innerHTML += `<div class="flex justify-end"><div class="max-w-[85%] bg-[#059669] text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-sm">${escapeHTML(teks)}</div></div>`;
+      b.scrollTop = b.scrollHeight;
+    }
+    function formatBalasanCS(teks) { return escapeHTML(teks).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>"); }
+    function tambahBalonBot(htmlKonten, idElemen = "") {
+      const b = document.getElementById("csChatBody");
+      const idAttr = idElemen ? ` id="${idElemen}"` : "";
+      b.innerHTML += `<div class="flex justify-start"><div${idAttr} class="max-w-[90%] bg-white border border-emerald-100 text-gray-800 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm">${htmlKonten}</div></div>`;
+      b.scrollTop = b.scrollHeight;
+    }
+
+    function bangunKonteksKatalogUntukAI(pertanyaan = "") {
+      const sumber = getProdukAktif();
+      const { tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
+      const daftar = sumber.map((p, idx) =>
+        `${idx + 1}. Nama: ${p.nama} | Kategori: ${p.kategori} | Ukuran: ${p.berat_isi || "-"} | Harga: ${formatRupiah(p.harga)} | Stok: ${p.stok} | Toko: ${p.toko} (${p.kecamatan}) | WA Penjual: ${normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN)} | Deskripsi: ${p.deskripsi} | Bahan: ${p.bahan} | Manfaat: ${p.manfaat} | Halal: ${p.nomor_halal || "-"}`
+      ).join("\n");
+      return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah. DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
+    }
+
+    function jawabLokalCerdas(pertanyaan) {
+      const q = String(pertanyaan || "").toLowerCase();
+      if (/daftar harga|harga & ukuran|list harga/i.test(q)) {
+        const daftar = formatDaftarHargaUkuran();
+        if (daftar) return daftar;
+      }
+      if (/cara pesan|order|checkout/i.test(q)) {
+        return "🛒 <b>Cara Pesan:</b><br>1. Ketuk produk untuk lihat detail atau klik <b>+ Keranjang</b>.<br>2. Buka menu <b>Keranjang</b> di bar bawah.<br>3. Isi nama, kecamatan/pin peta ongkir, pilih <b>COD</b> atau <b>Transfer</b>, lalu klik <b>Pesan via WhatsApp</b>.<br>Halo Kak, yuk mulai belanja produk pilihanmu!";
+      }
+      if (q.includes("ongkir") || q.includes("kirim") || q.includes("antar")) {
+        return "🚚 <b>Ongkir Depok:</b> Limo ±Rp8–12rb, Cinere/Sawangan ±Rp12–18rb, Pancoran Mas/Beji/Bojongsari ±Rp16–24rb, Cilodong/Sukmajaya ±Rp20–30rb, Cimanggis/Tapos ±Rp25–38rb. Ambil di Toko: <b>Gratis</b>.";
+      }
+      if (q.includes("cod") || q.includes("bayar") || q.includes("transfer")) {
+        return "💳 Pembayaran tersedia <b>COD</b> dan <b>Transfer Bank / QRIS</b>.";
+      }
+      const cocok = cariProdukLengkap(pertanyaan);
+      if (!cocok.length) {
+        const daftarRingkas = getProdukAktif().slice(0, 5).map((p) => `<button type="button" onclick="bukaDetailProdukDariCS(${formatIdJs(p.id)})" class="text-left underline font-bold text-[#047857]">${escapeHTML(p.nama)}</button> — ${formatRupiah(p.harga)}`).join("<br>");
+        return `Untuk <b>"${escapeHTML(pertanyaan)}"</b> belum ada kecocokan persis di katalog aktif. Produk yang sedang tampil:<br>${daftarRingkas}`;
+      }
+      const kartu = cocok.slice(0, 3).map((p) =>
+        `• <button type="button" onclick="bukaDetailProdukDariCS(${formatIdJs(p.id)})" class="underline font-extrabold text-[#047857]">${escapeHTML(p.nama)}</button> (${escapeHTML(p.berat_isi || "-")}) — <b>${formatRupiah(p.harga)}</b> | Stok: ${p.stok}<br>` +
+        `  <i>Bahan:</i> ${escapeHTML(p.bahan)} | <i>Manfaat:</i> ${escapeHTML(p.manfaat)}<br>` +
+        `  <i>Deskripsi:</i> ${escapeHTML(p.deskripsi)}`
+      ).join("<br><br>");
+      return `${kartu}`;
+    }
+
+    async function panggilCSGemini(pertanyaan) {
+      const sumber = getProdukAktif();
+      const res = await fetch(CS_PROXY_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: pertanyaan,
+          systemInstruction: bangunKonteksKatalogUntukAI(pertanyaan),
+          catalog: sumber.map((p) => ({
+            nama: p.nama,
+            kategori: p.kategori,
+            ukuran: p.berat_isi || "-",
+            harga: p.harga,
+            stok: p.stok,
+            toko: p.nama_toko || p.toko || "",
+            wa_penjual: normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN),
+            deskripsi: p.deskripsi,
+            bahan: p.bahan,
+            manfaat: p.manfaat
+          })),
+          history: riwayatChatCS.slice(-6)
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      if (!data?.reply) throw new Error("Kosong");
+      return String(data.reply).trim();
+    }
+
+    async function kirimPesanCS() {
+      const inp = document.getElementById("csInput");
+      const btn = document.getElementById("btnKirimCS");
+      const teks = inp.value.trim();
+      if (!teks) return;
+      inp.value = "";
+      tambahBalonUser(teks);
+      sinkronkanTombolWaCS(teks);
+
+      if (/daftar harga|harga & ukuran|list harga/i.test(teks)) {
+        const daftarHtml = formatDaftarHargaUkuran();
+        if (daftarHtml) {
+          tambahBalonBot(daftarHtml);
+          return;
+        }
+      }
+      if (/cara pesan|order|checkout/i.test(teks)) {
+        tambahBalonBot(jawabLokalCerdas(teks));
+        return;
+      }
+
+      const typingId = "csTyping_" + Date.now();
+      tambahBalonBot("⏳ <i>CS Pintar sedang memeriksa katalog...</i>", typingId);
+      if (btn) btn.disabled = true;
+      try {
+        const jawabanAI = await panggilCSGemini(teks);
+        const salahKonteks = /belum tersedia|data produk.*kosong|tidak ada data|wa admin|0838-1178-2111/i.test(jawabanAI);
+        if (salahKonteks && getProdukAktif().length > 0) {
+          document.getElementById(typingId).innerHTML = jawabLokalCerdas(teks);
+          return;
+        }
+
+        riwayatChatCS.push({ role: "user", parts: [{ text: teks }] }, { role: "model", parts: [{ text: jawabanAI }] });
+        document.getElementById(typingId).innerHTML = formatBalasanCS(jawabanAI);
+      } catch (_) {
+        document.getElementById(typingId).innerHTML = jawabLokalCerdas(teks);
+      } finally {
+        if (btn) btn.disabled = false;
+        document.getElementById("csChatBody").scrollTop = document.getElementById("csChatBody").scrollHeight;
+      }
+    }
+
+    /* ================= MODAL DETAIL: FOTO -> VIDEO ================= */
+    function renderMediaFotoDetail(p) {
+      const mediaWrap = document.getElementById("detail-media-wrap");
+      if (p.foto_url) {
+        mediaWrap.innerHTML = `<img src="${escapeHTML(p.foto_url)}" class="w-full max-h-[45vh] object-contain" />`;
+      } else {
+        mediaWrap.innerHTML = `<div class="text-6xl p-10">${p.ikon}</div>`;
+      }
+    }
+
+    function renderMediaVideoDetail(p) {
+      const mediaWrap = document.getElementById("detail-media-wrap");
+      const vidUrl = String(p.video_url || "").trim();
+      if (!vidUrl) return renderMediaFotoDetail(p);
+
+      mediaWrap.innerHTML = `
+        <div class="relative w-full h-full bg-black flex items-center justify-center">
+          <video id="detailVideoPlayer" src="${escapeHTML(vidUrl)}" controls playsinline autoplay loop muted preload="auto" class="w-full max-h-[45vh] object-contain bg-black"></video>
+          <div id="detailVideoErrorBox" class="hidden absolute inset-0 bg-black/85 text-white p-5 flex flex-col items-center justify-center text-center gap-2 text-xs">
+            <div class="font-bold text-amber-300">Video belum bisa diputar otomatis di browser ini.</div>
+            <a href="${escapeHTML(vidUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 font-bold underline">Buka Video di Tab Baru</a>
+            <button type="button" onclick="switchMediaDetail('foto')" class="px-3 py-1 rounded-lg bg-white/15 font-bold">Kembali ke Foto</button>
+          </div>
+        </div>
+      `;
+
+      const vid = document.getElementById("detailVideoPlayer");
+      const errBox = document.getElementById("detailVideoErrorBox");
+      if (vid) {
+        vid.addEventListener("error", () => {
+          if (errBox) errBox.classList.remove("hidden");
+        });
+        vid.play().catch(() => {});
+      }
+    }
+
+    function switchMediaDetail(mode) {
+      const p = produkDetailAktif;
+      if (!p) return;
+      clearTimeout(timerAutoVideoDetail);
+      const btnFoto = document.getElementById("btnTabFotoDetail");
+      const btnVideo = document.getElementById("btnTabVideoDetail");
+      const hint = document.getElementById("detail-media-hint");
+
+      if (mode === "video" && p.video_url) {
+        renderMediaVideoDetail(p);
+        btnFoto?.classList.remove("bg-amber-400", "text-gray-950");
+        btnFoto?.classList.add("bg-white/15", "text-white");
+        btnVideo?.classList.remove("bg-white/15", "text-white");
+        btnVideo?.classList.add("bg-amber-400", "text-gray-950");
+        if (hint) hint.textContent = "Video promo produk — suka? Klik + Tambah!";
+      } else {
+        renderMediaFotoDetail(p);
+        btnVideo?.classList.remove("bg-amber-400", "text-gray-950");
+        btnVideo?.classList.add("bg-white/15", "text-white");
+        btnFoto?.classList.remove("bg-white/15", "text-white");
+        btnFoto?.classList.add("bg-amber-400", "text-gray-950");
+        if (hint) hint.textContent = p.video_url ? "Foto tampil dulu, video otomatis muncul sebentar lagi..." : "Foto produk";
+      }
+    }
+
+    function bukaDetailProduk(id) {
+      const p = getProdukAktif().find((x) => String(x.id) === String(id)); if (!p) return;
+      window.produkAktifId = p.id;
+      produkDetailAktif = p;
+      clearTimeout(timerAutoVideoDetail);
+
+      const mediaBar = document.getElementById("detail-media-bar");
+      const btnVideo = document.getElementById("btnTabVideoDetail");
+      if (p.video_url) {
+        mediaBar?.classList.remove("hidden");
+        btnVideo?.classList.remove("hidden");
+        switchMediaDetail("foto");
+        timerAutoVideoDetail = setTimeout(() => {
+          if (produkDetailAktif && String(produkDetailAktif.id) === String(p.id)) {
+            switchMediaDetail("video");
+          }
+        }, 1200);
+      } else {
+        mediaBar?.classList.add("hidden");
+        renderMediaFotoDetail(p);
+      }
+
+      document.getElementById("detail-kategori").textContent = p.kategori;
+      const elBerat = document.getElementById("detail-berat");
+      if (p.berat_isi) { elBerat.textContent = `⚖️ ${p.berat_isi}`; elBerat.classList.remove("hidden"); } else { elBerat.classList.add("hidden"); }
+      document.getElementById("detail-stok").textContent = `Stok: ${p.stok ?? 0}`;
+      document.getElementById("detail-nama").textContent = p.nama;
+      document.getElementById("detail-harga").textContent = formatRupiah(p.harga);
+      document.getElementById("detail-deskripsi").textContent = p.deskripsi;
+      document.getElementById("detail-bahan").textContent = p.bahan;
+      document.getElementById("detail-manfaat").textContent = p.manfaat;
+      document.getElementById("detail-btn-tambah").onclick = () => { ubahQty(p.id, 1); tutupDetailProduk(); };
+      document.getElementById("modal-detail-produk").classList.remove("hidden");
+    }
+    function tutupDetailProduk() {
+      clearTimeout(timerAutoVideoDetail);
+      const vid = document.getElementById("detailVideoPlayer");
+      if (vid) { try { vid.pause(); } catch (_) {} }
+      produkDetailAktif = null;
+      document.getElementById("modal-detail-produk").classList.add("hidden");
+    }
+    function editProdukDariDetail() {
+      if (!window.penjualTerverifikasi) { tutupDetailProduk(); bukaModalPenjualAman(); return alert("Masukkan PIN penjual terlebih dahulu."); }
+      bukaEditDariDaftar(window.produkAktifId);
+    }
+
+    async function simpanDanMuatSupabase() {
+      const url = document.getElementById("inputSupabaseUrl").value.trim().replace(/\/+$/, "");
+      const key = document.getElementById("inputSupabaseKey").value.trim();
+      localStorage.setItem(SB_URL_KEY, url); localStorage.setItem(SB_ANON_KEY, key);
+      await muatProdukDariSupabase(url, key, true);
+    }
+    function resetKeDataLokal() {
+      localStorage.removeItem(SB_URL_KEY); localStorage.removeItem(SB_ANON_KEY);
+      produkList = [...defaultProdukLokal]; window.produkList = produkList; renderProduk();
+    }
+
+    window.addEventListener("load", async () => {
+      renderKategori(); renderProduk(); updateBarKeranjang();
+      const sb = getSbConfig();
+      if (sb.url && sb.key) await muatProdukDariSupabase(sb.url, sb.key, false);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  </script>
+</body>
+</html>
