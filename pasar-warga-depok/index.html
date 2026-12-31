@@ -465,7 +465,7 @@
     </div>
   </div>
 
-  <!-- Modal Detail Produk (Pill Foto | Video pojok kanan atas seperti 33200.jpg) -->
+  <!-- Modal Detail Produk (Pill Foto | Video pojok kanan atas, tanpa bar Upload MP4 / + URL) -->
   <div id="modal-detail-produk" class="fixed inset-0 z-[110] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) tutupDetailProduk()">
     <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
       <div class="relative bg-black shrink-0">
@@ -479,23 +479,6 @@
         </div>
 
         <div id="detail-media-wrap" class="w-full aspect-square max-h-[45vh] flex items-center justify-center bg-gray-900 overflow-hidden"></div>
-
-        <div id="detail-media-bar" class="px-3 py-2 bg-gray-950/90 text-white flex flex-col gap-1.5 text-[11px]">
-          <div class="flex items-center justify-between gap-2">
-            <span id="detail-media-hint" class="font-semibold text-amber-200 truncate">Belum ada video untuk produk ini</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <label class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer">
-                Upload MP4
-                <input type="file" id="inputVideoFileDetail" accept="video/mp4,video/*" onchange="uploadVideoFileDetail(this)" class="hidden">
-              </label>
-              <button type="button" id="btnSetVideoDetail" onclick="toggleFormVideoDetail()" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold">+ URL</button>
-            </div>
-          </div>
-          <div id="detail-video-form" class="hidden flex items-center gap-1.5 pt-1 border-t border-white/15">
-            <input type="url" id="inputVideoUrlDetail" placeholder="https://.../produk.mp4" class="flex-1 px-2 py-1 rounded-lg bg-white text-gray-900 text-[11px] outline-none">
-            <button type="button" onclick="simpanVideoUrlDetail()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold shrink-0">Simpan</button>
-          </div>
-        </div>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-3 flex-1">
@@ -1703,15 +1686,8 @@
       const vidUrl = ambilVideoDariProduk(p);
       if (!vidUrl) {
         mediaWrap.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center text-center p-6 text-white gap-3">
+          <div class="w-full h-full flex flex-col items-center justify-center text-center p-6 text-white gap-2">
             <div class="text-sm font-bold text-amber-200">Belum ada video untuk produk ini</div>
-            <div class="flex items-center gap-2">
-              <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold cursor-pointer">
-                Upload MP4
-                <input type="file" accept="video/mp4,video/*" onchange="uploadVideoFileDetail(this)" class="hidden">
-              </label>
-              <button type="button" onclick="toggleFormVideoDetail(true)" class="px-3.5 py-2 rounded-xl bg-amber-400 text-gray-950 text-xs font-extrabold">+ URL</button>
-            </div>
           </div>
         `;
         return;
@@ -1825,16 +1801,13 @@
       if (!p) return;
       clearTimeout(timerAutoVideoDetail);
       const vidUrl = ambilVideoDariProduk(p);
-      const hint = document.getElementById("detail-media-hint");
 
       if (mode === "video") {
         setPillMediaState("video");
         renderMediaVideoDetail(p);
-        if (hint) hint.textContent = vidUrl ? "Video MP4 promo produk — suka? Klik + Tambah!" : "Pilih file MP4 atau + URL untuk menayangkan video";
       } else {
         setPillMediaState("foto");
         renderMediaFotoDetail(p);
-        if (hint) hint.textContent = vidUrl ? "Video MP4 tersedia — klik Video di kanan atas" : "Belum ada video untuk produk ini";
       }
     }
 
