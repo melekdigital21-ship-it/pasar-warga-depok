@@ -1228,7 +1228,6 @@
     }
     function hitungTarifOjolDepok(km) {
       const jarakAman = Math.max(0.5, Number(km) || 0.5);
-      // Estimasi kurir motor: biaya dasar Rp6.000 + Rp2.200/km (dibulatkan ke Rp500)
       return Math.max(10000, Math.round((6000 + jarakAman * 2200) / 500) * 500);
     }
     async function ambilJarakRuteOSRM(tokoLat, tokoLng, destLat, destLng) {
@@ -1371,11 +1370,10 @@
     function tutupModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
     function tutupModalDiLuar(e, id) { if (e.target.id === id) tutupModal(id); }
 
-    /* ================= CS PINTAR (Fuzzy Match + Sinonim + Akurat) ================= */
+    /* ================= CS PINTAR ================= */
     function normMatch(s) {
       return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     }
-
     function perluasTokenPertanyaan(pertanyaan) {
       const q = String(pertanyaan || "").toLowerCase();
       const stopWords = new Set(["ada","kah","apa","berapa","harga","stok","info","yang","dan","untuk","nya","kak","min","dong","bisa","jual","beli","produk","daftar","ukuran","list","tentang"]);
@@ -1388,7 +1386,6 @@
       if (qNorm.includes("kopi")) ["kopi", "juwara"].forEach((t) => expanded.add(t));
       return Array.from(expanded);
     }
-
     function cariProdukLengkap(pertanyaan) {
       const sumber = getProdukAktif();
       const tokens = perluasTokenPertanyaan(pertanyaan);
@@ -1403,7 +1400,6 @@
         return tokens.some((t) => rawCorpus.includes(t) || normCorpus.includes(normMatch(t)));
       });
     }
-
     function dapatkanWaPenjualAktif(pertanyaan = "") {
       const sumber = getProdukAktif();
       const cocok = cariProdukLengkap(pertanyaan);
@@ -1413,11 +1409,7 @@
       const namaToko = target?.nama_toko || target?.toko || "Penjual Toko Berkah Limo";
       return { wa, tampilNomor, namaToko, produk: target };
     }
-
     function sinkronkanTombolWaCS() {}
-
-    function buatTombolWaPenjualHtml() { return ""; }
-
     function tambahKeKeranjangDariCS(id, btnEl) {
       ubahQty(id, 1);
       if (btnEl) {
@@ -1432,12 +1424,7 @@
         }, 900);
       }
     }
-
-    function bukaDetailProdukDariCS(id) {
-      tutupModal("modalCS");
-      bukaDetailProduk(id);
-    }
-
+    function bukaDetailProdukDariCS(id) { tutupModal("modalCS"); bukaDetailProduk(id); }
     function formatDaftarHargaUkuran() {
       const sumber = getProdukAktif();
       if (!sumber.length) return "";
@@ -1472,7 +1459,6 @@
         `<p class="text-xs text-gray-700 pt-1">Halo Kak, silakan ketuk produk untuk melihat detailnya atau klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p>` +
       `</div>`;
     }
-
     function bukaModalCS() {
       const m = document.getElementById("modalCS"); m.classList.remove("hidden"); m.classList.add("flex");
       sinkronkanTombolWaCS();
@@ -1483,7 +1469,6 @@
       }
     }
     function kirimChipCS(t) { document.getElementById("csInput").value = t; kirimPesanCS(); }
-
     function tambahBalonUser(teks) {
       const b = document.getElementById("csChatBody");
       b.innerHTML += `<div class="flex justify-end"><div class="max-w-[85%] bg-[#059669] text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs sm:text-sm font-medium shadow-sm">${escapeHTML(teks)}</div></div>`;
@@ -1496,7 +1481,6 @@
       b.innerHTML += `<div class="flex justify-start"><div${idAttr} class="max-w-[90%] bg-white border border-emerald-100 text-gray-800 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm">${htmlKonten}</div></div>`;
       b.scrollTop = b.scrollHeight;
     }
-
     function bangunKonteksKatalogUntukAI(pertanyaan = "") {
       const sumber = getProdukAktif();
       const { tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
@@ -1505,7 +1489,6 @@
       ).join("\n");
       return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah. DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
     }
-
     function jawabLokalCerdas(pertanyaan) {
       const q = String(pertanyaan || "").toLowerCase();
       if (/daftar harga|harga & ukuran|list harga/i.test(q)) {
@@ -1533,7 +1516,6 @@
       ).join("<br><br>");
       return `${kartu}`;
     }
-
     async function panggilCSGemini(pertanyaan) {
       const sumber = getProdukAktif();
       const res = await fetch(CS_PROXY_ENDPOINT, {
@@ -1562,7 +1544,6 @@
       if (!data?.reply) throw new Error("Kosong");
       return String(data.reply).trim();
     }
-
     async function kirimPesanCS() {
       const inp = document.getElementById("csInput");
       const btn = document.getElementById("btnKirimCS");
@@ -1617,7 +1598,7 @@
 
     function renderMediaVideoDetail(p) {
       const mediaWrap = document.getElementById("detail-media-wrap");
-      const vidUrl = String(p.video_url || "").trim();
+      const vidUrl = String(p.video_url || p.video || p.media_video || "").trim();
       if (!vidUrl) return renderMediaFotoDetail(p);
 
       mediaWrap.innerHTML = `
@@ -1645,11 +1626,12 @@
       const p = produkDetailAktif;
       if (!p) return;
       clearTimeout(timerAutoVideoDetail);
+      const vidUrl = String(p.video_url || p.video || p.media_video || "").trim();
       const btnFoto = document.getElementById("btnTabFotoDetail");
       const btnVideo = document.getElementById("btnTabVideoDetail");
       const hint = document.getElementById("detail-media-hint");
 
-      if (mode === "video" && p.video_url) {
+      if (mode === "video" && vidUrl) {
         renderMediaVideoDetail(p);
         btnFoto?.classList.remove("bg-amber-400", "text-gray-950");
         btnFoto?.classList.add("bg-white/15", "text-white");
@@ -1662,7 +1644,7 @@
         btnVideo?.classList.add("bg-white/15", "text-white");
         btnFoto?.classList.remove("bg-white/15", "text-white");
         btnFoto?.classList.add("bg-amber-400", "text-gray-950");
-        if (hint) hint.textContent = p.video_url ? "Foto tampil dulu, video otomatis muncul sebentar lagi..." : "Foto produk";
+        if (hint) hint.textContent = vidUrl ? "Foto tampil dulu, video otomatis muncul sebentar lagi..." : "Belum ada video untuk produk ini";
       }
     }
 
@@ -1672,10 +1654,13 @@
       produkDetailAktif = p;
       clearTimeout(timerAutoVideoDetail);
 
+      const vidUrl = String(p.video_url || p.video || p.media_video || "").trim();
       const mediaBar = document.getElementById("detail-media-bar");
       const btnVideo = document.getElementById("btnTabVideoDetail");
-      if (p.video_url) {
-        mediaBar?.classList.remove("hidden");
+      const hint = document.getElementById("detail-media-hint");
+
+      mediaBar?.classList.remove("hidden");
+      if (vidUrl) {
         btnVideo?.classList.remove("hidden");
         switchMediaDetail("foto");
         timerAutoVideoDetail = setTimeout(() => {
@@ -1684,7 +1669,8 @@
           }
         }, 1200);
       } else {
-        mediaBar?.classList.add("hidden");
+        btnVideo?.classList.add("hidden");
+        if (hint) hint.textContent = "Belum ada video untuk produk ini";
         renderMediaFotoDetail(p);
       }
 
