@@ -471,11 +471,18 @@
       <div class="relative bg-black shrink-0">
         <button type="button" onclick="tutupDetailProduk()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/95 text-gray-900 font-extrabold text-lg flex items-center justify-center shadow-lg">✕</button>
         <div id="detail-media-wrap" class="w-full max-h-[45vh] flex items-center justify-center bg-gray-900 overflow-hidden"></div>
-        <div id="detail-media-bar" class="hidden px-3 py-2 bg-gray-950/90 text-white flex items-center justify-between gap-2 text-[11px]">
-          <span id="detail-media-hint" class="font-semibold text-amber-200 truncate">Foto tampil dulu, lalu video promo...</span>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" id="btnTabFotoDetail" onclick="switchMediaDetail('foto')" class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">🖼 Foto</button>
-            <button type="button" id="btnTabVideoDetail" onclick="switchMediaDetail('video')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold">▶ Video</button>
+        <div id="detail-media-bar" class="hidden px-3 py-2 bg-gray-950/90 text-white flex flex-col gap-1.5 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span id="detail-media-hint" class="font-semibold text-amber-200 truncate">Foto tampil dulu, lalu video promo...</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btnTabFotoDetail" onclick="switchMediaDetail('foto')" class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">🖼 Foto</button>
+              <button type="button" id="btnTabVideoDetail" onclick="switchMediaDetail('video')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold">▶ Video</button>
+              <button type="button" id="btnSetVideoDetail" onclick="toggleFormVideoDetail()" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-bold">+ URL</button>
+            </div>
+          </div>
+          <div id="detail-video-form" class="hidden flex items-center gap-1.5 pt-1 border-t border-white/15">
+            <input type="url" id="inputVideoUrlDetail" placeholder="https://.../produk.mp4 atau .webm" class="flex-1 px-2 py-1 rounded-lg bg-white text-gray-900 text-[11px] outline-none">
+            <button type="button" onclick="simpanVideoUrlDetail()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-gray-950 font-extrabold shrink-0">Simpan</button>
           </div>
         </div>
       </div>
@@ -507,6 +514,7 @@
     const NOMOR_WA_ADMIN = "6283811782111";
     const SB_URL_KEY = "pwd_supabase_url_v1";
     const SB_ANON_KEY = "pwd_supabase_anon_key_v1";
+    const VIDEO_CACHE_KEY = "pwd_product_videos_v1";
     const DEFAULT_SB_URL = "https://dqtjonzatsanymdjsqma.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
     const CS_PROXY_ENDPOINT = "/api/cs-chat";
@@ -564,6 +572,41 @@
     let deferredPromptPWA = null;
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
+
+    /* ================= CACHE VIDEO PRODUK ================= */
+    function bacaCacheVideo() {
+      try { return JSON.parse(localStorage.getItem(VIDEO_CACHE_KEY) || "{}"); } catch (_) { return {}; }
+    }
+    function simpanCacheVideo(item, url) {
+      if (!url) return;
+      const cache = bacaCacheVideo();
+      if (item?.id !== undefined && item?.id !== null) cache["id:" + String(item.id)] = url;
+      const namaKey = String(item?.nama || item?.name || "").trim().toLowerCase();
+      if (namaKey) cache["name:" + namaKey] = url;
+      try { localStorage.setItem(VIDEO_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+    }
+    function ambilVideoDariProduk(item, sbUrl = "") {
+      const raw =
+        item?.video_url ||
+        item?.video ||
+        item?.media_video ||
+        item?.video_path ||
+        item?.videoUrl ||
+        "";
+      if (raw) return normalisasiVideoUrl(raw, sbUrl);
+      const cache = bacaCacheVideo();
+      if (item?.id !== undefined && item?.id !== null && cache["id:" + String(item.id)]) {
+        return normalisasiVideoUrl(cache["id:" + String(item.id)], sbUrl);
+      }
+      const namaKey = String(item?.nama || item?.name || "").trim().toLowerCase();
+      if (namaKey && cache["name:" + namaKey]) {
+        return normalisasiVideoUrl(cache["name:" + namaKey], sbUrl);
+      }
+      if (window.produkAktifId !== null && String(item?.id) === String(window.produkAktifId) && window.urlVideoLama) {
+        return normalisasiVideoUrl(window.urlVideoLama, sbUrl);
+      }
+      return "";
+    }
 
     /* ================= NAV PROFIL 3x ================= */
     let klikProfilCount = 0, timerProfilNav = null;
@@ -876,8 +919,8 @@
           const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
           const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
           const fotoFix = item.foto_url || item.image_url || "";
-          const rawVideo = item.video_url || item.video || item.media_video || item.video_path || item.videoUrl || "";
-          const videoFix = normalisasiVideoUrl(rawVideo, sb.url);
+          const videoFix = ambilVideoDariProduk(item, sb.url);
+          if (item.video_url) simpanCacheVideo(item, item.video_url);
           const kecFix = item.kecamatan || "Limo";
           const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
           const rawLat = Number(item.lat);
@@ -1013,10 +1056,13 @@
         if (idEdit !== null && idEdit !== "") {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`, "PATCH", sb.key, payload);
           if (!res.ok || !res.rows.length) throw new Error("Update gagal / RLS.");
+          if (videoUrl) simpanCacheVideo({ id: idEdit, nama: namaProduk }, videoUrl);
           alert("Produk berhasil diperbarui!" + catatanVideo);
         } else {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products`, "POST", sb.key, payload);
           if (!res.ok) throw new Error("Insert gagal / RLS.");
+          const createdId = res.rows?.[0]?.id;
+          if (videoUrl) simpanCacheVideo({ id: createdId, nama: namaProduk }, videoUrl);
           alert("Produk berhasil ditambahkan!" + catatanVideo);
         }
         resetModeEditProduk(); tutupAuthModal();
@@ -1063,7 +1109,7 @@
       if (!p) return;
       window.produkAktifId = p.id; window.idProdukDiedit = p.id;
       window.urlMediaLama = p.foto_url || "";
-      window.urlVideoLama = p.video_url || "";
+      window.urlVideoLama = ambilVideoDariProduk(p);
       tutupDetailProduk();
       document.getElementById("authModal").classList.remove("hidden");
       tampilkanStep("stepFormPenjual", "Edit Produk");
@@ -1203,13 +1249,14 @@
       c.innerHTML = list.map((p) => {
         const idJs = formatIdJs(p.id);
         const qty = keranjang[p.id] || 0;
+        const vidUrl = ambilVideoDariProduk(p);
         const aksi = qty === 0
           ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold rounded-xl">+ Tambah</button>`
           : `<div class="w-full flex items-center justify-between bg-orange-50 border-2 border-[#EA580C] rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="font-extrabold text-xs">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
         const mediaGrid = p.foto_url
           ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-cover" />`
           : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
-        const badgeVideo = p.video_url
+        const badgeVideo = vidUrl
           ? `<span class="absolute bottom-2 right-2 bg-gray-950/85 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">▶ Video</span>`
           : "";
         return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
@@ -1611,7 +1658,7 @@
 
     function renderMediaVideoDetail(p) {
       const mediaWrap = document.getElementById("detail-media-wrap");
-      const vidUrl = normalisasiVideoUrl(p.video_url || p.video || p.media_video || p.video_path || p.videoUrl || "");
+      const vidUrl = ambilVideoDariProduk(p);
       if (!vidUrl) return renderMediaFotoDetail(p);
 
       mediaWrap.innerHTML = `
@@ -1635,11 +1682,49 @@
       }
     }
 
+    function toggleFormVideoDetail() {
+      const form = document.getElementById("detail-video-form");
+      const inp = document.getElementById("inputVideoUrlDetail");
+      if (!form) return;
+      form.classList.toggle("hidden");
+      if (!form.classList.contains("hidden") && inp && produkDetailAktif) {
+        inp.value = ambilVideoDariProduk(produkDetailAktif) || "";
+        inp.focus();
+      }
+    }
+
+    async function simpanVideoUrlDetail() {
+      const p = produkDetailAktif;
+      const inp = document.getElementById("inputVideoUrlDetail");
+      const rawUrl = (inp?.value || "").trim();
+      if (!p) return;
+      const normUrl = normalisasiVideoUrl(rawUrl);
+      p.video_url = normUrl;
+      simpanCacheVideo(p, normUrl);
+
+      const sb = getSbConfig();
+      if (sb.url && sb.key && p.id !== undefined && p.id !== null) {
+        try {
+          await kirimWriteProdukAman(
+            `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(p.id))}`,
+            "PATCH",
+            sb.key,
+            { video_url: normUrl || null }
+          );
+        } catch (_) {}
+      }
+
+      document.getElementById("detail-video-form")?.classList.add("hidden");
+      renderProduk();
+      bukaDetailProduk(p.id);
+      if (normUrl) switchMediaDetail("video");
+    }
+
     function switchMediaDetail(mode) {
       const p = produkDetailAktif;
       if (!p) return;
       clearTimeout(timerAutoVideoDetail);
-      const vidUrl = normalisasiVideoUrl(p.video_url || p.video || p.media_video || p.video_path || p.videoUrl || "");
+      const vidUrl = ambilVideoDariProduk(p);
       const btnFoto = document.getElementById("btnTabFotoDetail");
       const btnVideo = document.getElementById("btnTabVideoDetail");
       const hint = document.getElementById("detail-media-hint");
@@ -1667,12 +1752,14 @@
       produkDetailAktif = p;
       clearTimeout(timerAutoVideoDetail);
 
-      const vidUrl = normalisasiVideoUrl(p.video_url || p.video || p.media_video || p.video_path || p.videoUrl || "");
+      const vidUrl = ambilVideoDariProduk(p);
+      if (vidUrl && !p.video_url) p.video_url = vidUrl;
       const mediaBar = document.getElementById("detail-media-bar");
       const btnVideo = document.getElementById("btnTabVideoDetail");
       const hint = document.getElementById("detail-media-hint");
 
       mediaBar?.classList.remove("hidden");
+      document.getElementById("detail-video-form")?.classList.add("hidden");
       if (vidUrl) {
         btnVideo?.classList.remove("hidden");
         switchMediaDetail("foto");
