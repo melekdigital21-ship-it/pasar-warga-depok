@@ -565,6 +565,7 @@
     window.urlMediaLama = "";
     window.urlVideoLama = "";
     let deferredPromptPWA = null;
+    let cacheListVideoStorage = null;
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
 
@@ -580,25 +581,77 @@
       if (namaKey) cache["name:" + namaKey] = url;
       try { localStorage.setItem(VIDEO_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
     }
+    function ekstrakUrlVideoDariRow(item, sbUrl = "") {
+      if (!item || typeof item !== "object") return "";
+      const candidates = [
+        item.video_url,
+        item.video,
+        item.media_video,
+        item.video_path,
+        item.videoUrl,
+        item.media_url,
+        item.video_link
+      ];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        const val = String(raw).trim();
+        if (!val) continue;
+        if (/\.(mp4|webm|ogg|ogv|mov)(\?|$)/i.test(val) || /_vid_/i.test(val) || /video/i.test(val)) {
+          return normalisasiVideoUrl(val, sbUrl);
+        }
+      }
+      const arrays = [item.video_gallery, item.gallery, item.media_list];
+      for (const arr of arrays) {
+        if (!Array.isArray(arr)) continue;
+        const found = arr.find((u) => typeof u === "string" && /\.(mp4|webm|ogg|ogv|mov)(\?|$)/i.test(u));
+        if (found) return normalisasiVideoUrl(found, sbUrl);
+      }
+      return "";
+    }
     function ambilVideoDariProduk(item, sbUrl = "") {
+      const fromRow = ekstrakUrlVideoDariRow(item, sbUrl);
+      if (fromRow) return fromRow;
+
       const cache = bacaCacheVideo();
       const cachedById = (item?.id !== undefined && item?.id !== null) ? cache["id:" + String(item.id)] : "";
       const namaKey = String(item?.nama || item?.name || "").trim().toLowerCase();
       const cachedByName = namaKey ? cache["name:" + namaKey] : "";
-      const raw =
-        item?.video_url ||
-        item?.video ||
-        item?.media_video ||
-        item?.video_path ||
-        item?.videoUrl ||
-        cachedById ||
-        cachedByName ||
-        "";
+      const raw = cachedById || cachedByName || "";
       if (raw) return normalisasiVideoUrl(raw, sbUrl);
       if (window.produkAktifId !== null && String(item?.id) === String(window.produkAktifId) && window.urlVideoLama) {
         return normalisasiVideoUrl(window.urlVideoLama, sbUrl);
       }
       return "";
+    }
+    async function cariVideoDiStorageSupabase(item, sbUrl = "", sbKey = "") {
+      const base = (sbUrl || getSbConfig().url || "").replace(/\/+$/, "");
+      const key = sbKey || getSbConfig().key || "";
+      if (!base || !key) return "";
+      try {
+        if (!Array.isArray(cacheListVideoStorage)) {
+          const res = await fetch(`${base}/storage/v1/object/list/produk-media`, {
+            method: "POST",
+            headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ prefix: "", limit: 200, offset: 0, sortBy: { column: "created_at", order: "desc" } })
+          });
+          if (!res.ok) return "";
+          const files = await res.json().catch(() => []);
+          cacheListVideoStorage = Array.isArray(files)
+            ? files.filter((f) => f && f.name && /\.(mp4|webm|ogg|ogv|mov)$/i.test(f.name))
+            : [];
+        }
+        if (!cacheListVideoStorage.length) return "";
+        const wa = normalisasiWa(item?.owner_phone || item?.wa || "");
+        const idStr = String(item?.id ?? "").trim();
+        const match =
+          (wa && cacheListVideoStorage.find((f) => String(f.name).startsWith(`${wa}_vid_`))) ||
+          (idStr && cacheListVideoStorage.find((f) => String(f.name).includes(`_${idStr}_vid_`))) ||
+          cacheListVideoStorage[0];
+        if (!match?.name) return "";
+        return `${base}/storage/v1/object/public/produk-media/${encodeURIComponent(match.name)}`;
+      } catch (_) {
+        return "";
+      }
     }
     function deteksiMimeVideo(url) {
       const clean = String(url || "").split("?")[0].toLowerCase();
@@ -901,7 +954,14 @@
         const rows = Array.isArray(json) ? json : [];
         if (res.ok) return { ok: true, status: res.status, text, json, rows };
         const match = text.match(/Could not find the '([^']+)' column/i);
-        if (match && (match[1] in payloadAktif)) { delete payloadAktif[match[1]]; continue; }
+        if (match && (match[1] in payloadAktif)) {
+          const hilang = match[1];
+          delete payloadAktif[hilang];
+          if (hilang === "video_url" && payload.video_url && !("media_url" in payloadAktif) && !payloadAktif.foto_url) {
+            payloadAktif.media_url = payload.video_url;
+          }
+          continue;
+        }
         return { ok: false, status: res.status, text, json, rows };
       }
       return { ok: false, status: 400, text: "Gagal menyesuaikan kolom skema.", json: null, rows: [] };
@@ -911,6 +971,7 @@
       const sb = { url: url || getSbConfig().url, key: key || getSbConfig().key };
       if (!window.supabase || !sb.url || !sb.key) { updateIndikatorStatusSupabase(false, "Mode Lokal"); return false; }
       try {
+        cacheListVideoStorage = null;
         sbClient = window.supabase.createClient(sb.url, sb.key);
         const { data, error } = await sbClient.from("products").select("*").order("created_at", { ascending: false });
         if (error) throw error;
@@ -923,7 +984,7 @@
           const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
           const fotoFix = item.foto_url || item.image_url || "";
           const videoFix = ambilVideoDariProduk(item, sb.url);
-          if (item.video_url) simpanCacheVideo(item, item.video_url);
+          if (ekstrakUrlVideoDariRow(item, sb.url)) simpanCacheVideo(item, videoFix);
           const kecFix = item.kecamatan || "Limo";
           const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
           const rawLat = Number(item.lat);
@@ -1044,6 +1105,7 @@
           });
           if (upVid.ok) {
             videoUrl = `${sb.url}/storage/v1/object/public/produk-media/${vidName}`;
+            cacheListVideoStorage = null;
           } else {
             videoUrl = URL.createObjectURL(videoSiap);
             catatanVideo = `\n(Catatan: upload cloud gagal ${upVid.status} — video tetap aktif di perangkat ini)`;
@@ -1779,6 +1841,7 @@
           });
           if (upVid.ok) {
             videoUrl = `${sb.url}/storage/v1/object/public/produk-media/${vidName}`;
+            cacheListVideoStorage = null;
             await kirimWriteProdukAman(
               `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(p.id))}`,
               "PATCH",
@@ -1796,14 +1859,28 @@
       bukaDetailProduk(p.id, true);
     }
 
-    function switchMediaDetail(mode) {
+    async function switchMediaDetail(mode) {
       const p = produkDetailAktif;
       if (!p) return;
       clearTimeout(timerAutoVideoDetail);
-      const vidUrl = ambilVideoDariProduk(p);
+      let vidUrl = ambilVideoDariProduk(p);
 
       if (mode === "video") {
         setPillMediaState("video");
+        if (!vidUrl) {
+          const mediaWrap = document.getElementById("detail-media-wrap");
+          if (mediaWrap) {
+            mediaWrap.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs font-bold text-amber-200 p-6">Memeriksa video di Supabase...</div>`;
+          }
+          const foundUrl = await cariVideoDiStorageSupabase(p);
+          if (produkDetailAktif?.id !== p.id) return;
+          if (foundUrl) {
+            p.video_url = foundUrl;
+            simpanCacheVideo(p, foundUrl);
+            vidUrl = foundUrl;
+            renderProduk();
+          }
+        }
         renderMediaVideoDetail(p);
       } else {
         setPillMediaState("foto");
