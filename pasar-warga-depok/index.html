@@ -178,6 +178,7 @@
           <button type="button" onclick="simpanDanMuatSupabase()" id="btnSimpanSupabase" class="py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl">Simpan &amp; Muat Data</button>
           <button type="button" onclick="resetKeDataLokal()" class="py-3 px-4 bg-orange-50 hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-extrabold text-sm rounded-xl">Reset ke Data Lokal</button>
         </div>
+        <button type="button" onclick="bersihkanCacheVideoLokal()" class="w-full py-2.5 px-4 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-xs rounded-xl">Bersihkan Cache Video Browser</button>
       </div>
     </div>
   </div>
@@ -569,17 +570,23 @@
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
 
-    /* ================= CACHE VIDEO PRODUK ================= */
+    /* ================= CACHE VIDEO PRODUK (KETAT PER ID) ================= */
     function bacaCacheVideo() {
       try { return JSON.parse(localStorage.getItem(VIDEO_CACHE_KEY) || "{}"); } catch (_) { return {}; }
     }
     function simpanCacheVideo(item, url) {
-      if (!url) return;
+      if (!url || item?.id === undefined || item?.id === null) return;
       const cache = bacaCacheVideo();
-      if (item?.id !== undefined && item?.id !== null) cache["id:" + String(item.id)] = url;
-      const namaKey = String(item?.nama || item?.name || "").trim().toLowerCase();
-      if (namaKey) cache["name:" + namaKey] = url;
+      cache["id:" + String(item.id)] = url;
       try { localStorage.setItem(VIDEO_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+    }
+    function bersihkanCacheVideoLokal() {
+      try { localStorage.removeItem(VIDEO_CACHE_KEY); } catch (_) {}
+      cacheListVideoStorage = null;
+      produkList = produkList.map((p) => ({ ...p, video_url: ekstrakUrlVideoDariRow(p) }));
+      window.produkList = produkList;
+      renderProduk();
+      tampilkanSyncBanner("✓ Cache video browser dibersihkan.", "success");
     }
     function ekstrakUrlVideoDariRow(item, sbUrl = "") {
       if (!item || typeof item !== "object") return "";
@@ -614,10 +621,7 @@
 
       const cache = bacaCacheVideo();
       const cachedById = (item?.id !== undefined && item?.id !== null) ? cache["id:" + String(item.id)] : "";
-      const namaKey = String(item?.nama || item?.name || "").trim().toLowerCase();
-      const cachedByName = namaKey ? cache["name:" + namaKey] : "";
-      const raw = cachedById || cachedByName || "";
-      if (raw) return normalisasiVideoUrl(raw, sbUrl);
+      if (cachedById) return normalisasiVideoUrl(cachedById, sbUrl);
       return "";
     }
     async function cariVideoDiStorageSupabase(item, sbUrl = "", sbKey = "") {
@@ -639,9 +643,8 @@
         }
         if (!cacheListVideoStorage.length) return "";
         const idStr = String(item?.id ?? "").trim();
-        const match =
-          (idStr && cacheListVideoStorage.find((f) => String(f.name).includes(`_${idStr}_vid_`))) ||
-          null;
+        if (!idStr) return "";
+        const match = cacheListVideoStorage.find((f) => String(f.name).includes(`_${idStr}_vid_`)) || null;
         if (!match?.name) return "";
         return `${base}/storage/v1/object/public/produk-media/${encodeURIComponent(match.name)}`;
       } catch (_) {
@@ -978,8 +981,9 @@
           const stokFix = Number.isFinite(Number(rawStok)) ? Number(rawStok) : 0;
           const beratFix = String(item.berat_isi || item.ukuran || item.berat || item.netto || item.weight || "").trim();
           const fotoFix = item.foto_url || item.image_url || "";
-          const videoFix = ambilVideoDariProduk(item, sb.url);
-          if (ekstrakUrlVideoDariRow(item, sb.url)) simpanCacheVideo(item, videoFix);
+          const fromRowVideo = ekstrakUrlVideoDariRow(item, sb.url);
+          const videoFix = fromRowVideo || ambilVideoDariProduk(item, sb.url);
+          if (fromRowVideo) simpanCacheVideo(item, fromRowVideo);
           const kecFix = item.kecamatan || "Limo";
           const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
           const rawLat = Number(item.lat);
@@ -1120,13 +1124,13 @@
         if (idEdit !== null && idEdit !== "") {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(idEdit))}`, "PATCH", sb.key, payload);
           if (!res.ok || !res.rows.length) throw new Error("Update gagal / RLS.");
-          if (videoUrl) simpanCacheVideo({ id: idEdit, nama: namaProduk }, videoUrl);
+          if (videoUrl) simpanCacheVideo({ id: idEdit }, videoUrl);
           alert("Produk berhasil diperbarui!" + catatanVideo);
         } else {
           const res = await kirimWriteProdukAman(`${sb.url}/rest/v1/products`, "POST", sb.key, payload);
           if (!res.ok) throw new Error("Insert gagal / RLS.");
           targetId = res.rows?.[0]?.id;
-          if (videoUrl) simpanCacheVideo({ id: targetId, nama: namaProduk }, videoUrl);
+          if (videoUrl) simpanCacheVideo({ id: targetId }, videoUrl);
           alert("Produk berhasil ditambahkan!" + catatanVideo);
         }
         resetModeEditProduk(); tutupAuthModal();
