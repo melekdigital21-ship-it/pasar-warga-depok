@@ -400,7 +400,7 @@
               <label class="block text-xs font-semibold mb-1">Kategori *</label>
               <select id="pKategori" class="w-full border rounded-lg px-2.5 py-2 text-sm bg-white">
                 <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
-                <option value="Kebersihan & Sabun Organik">Kebersihan &amp; Sabun Organik</option>
+                <option value="Kebersihan Rumah Tangga">Kebersihan Rumah Tangga</option>
                 <option value="Kesehatan, Herbal & Perawatan">Kesehatan, Herbal &amp; Perawatan</option>
                 <option value="Sembako & Bahan Masak">Sembako &amp; Bahan Masak</option>
                 <option value="Fashion, Busana & Aksesoris">Fashion, Busana &amp; Aksesoris</option>
@@ -423,7 +423,7 @@
             <div><label class="block text-xs font-semibold mb-1">Stok Produk *</label><input type="number" id="input-stok-produk" min="0" step="1" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-2 text-sm font-bold"></div>
           </div>
           <div><label class="block text-xs font-semibold mb-1">Bahan *</label><textarea id="pBahan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
-          <div><label class="block text-xs font-semibold mb-1">Keunggulan *</label><textarea id="pKeunggulan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
+          <div><label class="block text-xs font-semibold mb-1">Deskripsi *</label><textarea id="pKeunggulan" rows="2" class="w-full border rounded-lg px-2.5 py-2 text-sm"></textarea></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block text-xs font-semibold mb-1">No. Halal</label><input id="pHalal" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
             <div><label class="block text-xs font-semibold mb-1">No. HAKI</label><input id="pHaki" type="text" class="w-full border rounded-lg px-2.5 py-2 text-sm"></div>
@@ -529,7 +529,7 @@
     };
 
     const daftarKategori = [
-      "Semua", "Makanan & Minuman", "Kebersihan & Sabun Organik", "Kesehatan, Herbal & Perawatan",
+      "Semua", "Makanan & Minuman", "Kebersihan Rumah Tangga", "Kesehatan, Herbal & Perawatan",
       "Sembako & Bahan Masak", "Fashion, Busana & Aksesoris", "Kerajinan & Dekorasi",
       "Perlengkapan Rumah & Dapur", "Elektronik & Aksesoris HP", "Bayi, Anak & Mainan",
       "Pertanian, Tanaman & Peliharaan", "Jasa & Antarwarga", "Lainnya"
@@ -538,7 +538,7 @@
     let kataKunciProduk = "";
 
     const defaultProdukLokal = [
-      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan & Sabun Organik", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", lat: -6.3775, lng: 106.7826, ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
+      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan Rumah Tangga", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", lat: -6.3775, lng: 106.7826, ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
     ];
 
     let produkList = [...defaultProdukLokal];
@@ -746,7 +746,7 @@
     function normalisasiKategoriFilter(kat) {
       const s = String(kat || "").toLowerCase().trim();
       if (!s || s === "semua") return "Semua";
-      if (s.includes("bersih") || s.includes("sabun") || s.includes("lerak")) return "Kebersihan & Sabun Organik";
+      if (s.includes("bersih") || s.includes("sabun") || s.includes("lerak") || s.includes("rumah tangga")) return "Kebersihan Rumah Tangga";
       if (s.includes("herbal") || s.includes("sehat") || s.includes("mawar") || s.includes("rawat")) return "Kesehatan, Herbal & Perawatan";
       if (s.includes("sembako") || s.includes("bumbu") || s.includes("masak")) return "Sembako & Bahan Masak";
       if (s.includes("fashion") || s.includes("busana") || s.includes("baju")) return "Fashion, Busana & Aksesoris";
@@ -764,7 +764,7 @@
       const grup = normalisasiKategoriFilter(k);
       const map = {
         "Makanan & Minuman": { ikon: "🍽️", warnaBg: "bg-orange-50 border-orange-200" },
-        "Kebersihan & Sabun Organik": { ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" },
+        "Kebersihan Rumah Tangga": { ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" },
         "Kesehatan, Herbal & Perawatan": { ikon: "🌿", warnaBg: "bg-teal-50 border-teal-200" },
         "Sembako & Bahan Masak": { ikon: "🌾", warnaBg: "bg-amber-50 border-amber-200" },
         "Fashion, Busana & Aksesoris": { ikon: "👗", warnaBg: "bg-rose-50 border-rose-200" },
@@ -1065,7 +1065,7 @@
         ["pNamaProduk", namaProduk, "Nama Produk"],
         ["pHarga", harga > 0 ? String(harga) : "", "Harga (lebih dari 0)"],
         ["pBahan", bahan, "Bahan"],
-        ["pKeunggulan", keunggulan, "Keunggulan"],
+        ["pKeunggulan", keunggulan, "Deskripsi"],
         ["pAlamat", alamat, "Alamat Lengkap"]
       ];
       const fieldKosong = cekWajib.find(([, val]) => !String(val || "").trim());
