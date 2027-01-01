@@ -618,9 +618,6 @@
       const cachedByName = namaKey ? cache["name:" + namaKey] : "";
       const raw = cachedById || cachedByName || "";
       if (raw) return normalisasiVideoUrl(raw, sbUrl);
-      if (window.produkAktifId !== null && String(item?.id) === String(window.produkAktifId) && window.urlVideoLama) {
-        return normalisasiVideoUrl(window.urlVideoLama, sbUrl);
-      }
       return "";
     }
     async function cariVideoDiStorageSupabase(item, sbUrl = "", sbKey = "") {
@@ -641,12 +638,10 @@
             : [];
         }
         if (!cacheListVideoStorage.length) return "";
-        const wa = normalisasiWa(item?.owner_phone || item?.wa || "");
         const idStr = String(item?.id ?? "").trim();
         const match =
-          (wa && cacheListVideoStorage.find((f) => String(f.name).startsWith(`${wa}_vid_`))) ||
           (idStr && cacheListVideoStorage.find((f) => String(f.name).includes(`_${idStr}_vid_`))) ||
-          cacheListVideoStorage[0];
+          null;
         if (!match?.name) return "";
         return `${base}/storage/v1/object/public/produk-media/${encodeURIComponent(match.name)}`;
       } catch (_) {
@@ -1097,7 +1092,8 @@
           const isMp4 = (videoSiap?.type || fileVideoMentah?.type || "").includes("mp4") || /\.mp4$/i.test(fileVideoMentah?.name || "");
           const mime = isMp4 ? "video/mp4" : (videoSiap?.type || "video/mp4");
           const ext = isMp4 ? "mp4" : "webm";
-          const vidName = `${waPenjual}_vid_${Date.now()}.${ext}`;
+          const idTag = idEdit ? `_${idEdit}` : "";
+          const vidName = `${waPenjual}${idTag}_vid_${Date.now()}.${ext}`;
           const upVid = await fetch(`${sb.url}/storage/v1/object/produk-media/${vidName}`, {
             method: "POST",
             headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": mime, "x-upsert": "true" },
@@ -1829,7 +1825,7 @@
       const isMp4 = (videoSiap?.type || file.type || "").includes("mp4") || /\.mp4$/i.test(file.name || "");
       const mime = isMp4 ? "video/mp4" : (videoSiap?.type || "video/mp4");
       const ext = isMp4 ? "mp4" : "webm";
-      const vidName = `${waPenjual}_vid_${Date.now()}.${ext}`;
+      const vidName = `${waPenjual}_${p.id}_vid_${Date.now()}.${ext}`;
       let videoUrl = "";
 
       if (sb.url && sb.key) {
