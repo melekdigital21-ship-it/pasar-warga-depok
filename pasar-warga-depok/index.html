@@ -78,13 +78,18 @@
           <button type="button" id="btnResetCariProduk" onclick="resetCariProduk()" aria-label="Hapus pencarian" class="hidden text-xs font-extrabold text-gray-500 hover:text-gray-800 px-1">×</button>
         </label>
 
+        <!-- Tombol Keranjang Header: latar hijau gelap, ikon keranjang kuning besar -->
         <button
           type="button"
           onclick="bukaModalKeranjang()"
           aria-label="Buka Keranjang Belanja"
-          class="relative shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-900 shadow-md transition active:scale-95"
+          class="relative shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#064E3B] hover:bg-[#043f30] border border-amber-300/40 shadow-md transition active:scale-95"
         >
-          <span class="text-base">🛒</span>
+          <svg class="w-7 h-7 text-[#FDE047]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="20" r="1.6" fill="currentColor" stroke="none"/>
+            <circle cx="18" cy="20" r="1.6" fill="currentColor" stroke="none"/>
+            <path d="M2.5 4h2.8l2.2 10.6a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L22 7H6.2"/>
+          </svg>
           <span id="headerCartBadge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
         </button>
 
@@ -100,7 +105,7 @@
       </div>
 
       <div class="mt-2 pt-2 border-t border-white/20 flex items-center justify-between gap-2 text-[11px] text-emerald-50 font-semibold">
-        <a href="https://www.google.com/maps/search/?api=1&query=-6.377500,106.782600" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:text-amber-300 truncate">
+        <a href="https://www.google.com/maps/search/?api=1&query=Pasar+Warga+Depok+Musholla+Al+Hidayah+Pemakaman+Pulomangga+-6.374516,106.7786974" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:text-amber-300 truncate">
           <span class="text-amber-300">📍</span>
           <span class="truncate">Toko Berkah Limo ( Pasar Warga Depok ) • Kec. Limo, Depok</span>
         </a>
@@ -112,7 +117,7 @@
     </header>
 
     <!-- 2. Kategori -->
-    <nav class="sticky top-[92px] z-20 bg-[#FFFDF5]/95 backdrop-blur-sm px-3.5 py-2.5 border-b border-amber-100/80">
+    <nav class="sticky top-[94px] z-20 bg-[#FFFDF5]/95 backdrop-blur-sm px-3.5 py-2.5 border-b border-amber-100/80">
       <div class="flex gap-2 overflow-x-auto no-scrollbar" id="kategoriContainer"></div>
     </nav>
 
@@ -133,7 +138,7 @@
     </footer>
   </div>
 
-  <!-- 4. Bottom Nav: Beranda, CS Pintar, Keranjang, Profil (Klik 3x) -->
+  <!-- 4. Bottom Nav: Beranda, CS Pintar, Keranjang (Ikon Kuning Besar), Profil (Klik 3x) -->
   <nav class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
     <div class="w-full max-w-[480px] bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#064E3B] border-t-2 border-amber-300/80 px-2.5 py-2 pointer-events-auto grid grid-cols-4 gap-1.5 text-xs font-extrabold text-emerald-50 shadow-[0_-6px_22px_rgba(6,78,59,0.28)] rounded-t-2xl">
       <button type="button" onclick="pilihKategori('Semua'); resetCariProduk(); window.scrollTo({top:0,behavior:'smooth'})" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/15 hover:bg-white/25 text-amber-300 active:scale-95 transition">
@@ -144,9 +149,16 @@
         <span class="text-lg leading-none">🤖</span>
         <span class="mt-1">CS Pintar</span>
       </button>
-      <button type="button" id="btnLihatKeranjang" onclick="bukaModalKeranjang()" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 shadow active:scale-95 transition">
-        <span class="text-sm font-extrabold leading-none">🛒 <span id="barTotalItem">0</span></span>
-        <span id="barTotalHarga" class="text-[10px] font-extrabold text-emerald-950/90 leading-tight mt-0.5">Rp0</span>
+      <button type="button" id="btnLihatKeranjang" onclick="bukaModalKeranjang()" class="flex flex-col items-center justify-center py-1 px-1 rounded-xl bg-[#064E3B] hover:bg-[#043f30] border border-amber-300/50 text-white shadow active:scale-95 transition">
+        <div class="relative flex items-center justify-center">
+          <svg class="w-7 h-7 text-[#FDE047]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="20" r="1.6" fill="currentColor" stroke="none"/>
+            <circle cx="18" cy="20" r="1.6" fill="currentColor" stroke="none"/>
+            <path d="M2.5 4h2.8l2.2 10.6a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L22 7H6.2"/>
+          </svg>
+          <span id="barTotalItem" class="absolute -top-1 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+        </div>
+        <span id="barTotalHarga" class="text-[10px] font-extrabold text-amber-300 leading-tight mt-0.5">Rp0</span>
       </button>
       <button type="button" id="btnNavProfil" onclick="klikProfilNav3x()" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/10 hover:bg-white/20 text-white active:scale-95 transition">
         <span class="text-lg leading-none">👤</span>
@@ -249,7 +261,7 @@
           <div>
             <label for="kecamatanPembeli" class="block text-xs font-bold text-gray-700 mb-1">Kecamatan Tujuan</label>
             <select id="kecamatanPembeli" onchange="sinkronPetaKeKecamatan()" class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border-2 border-gray-200 rounded-xl font-medium">
-              <option value="Limo" data-ongkir="10000" data-range="Rp8.000 – Rp12.000" data-lat="-6.3775" data-lng="106.7826">Limo</option>
+              <option value="Limo" data-ongkir="10000" data-range="Rp8.000 – Rp12.000" data-lat="-6.374516" data-lng="106.7786974">Limo (Pasar Warga Depok)</option>
               <option value="Cinere" data-ongkir="15000" data-range="Rp12.000 – Rp18.000" data-lat="-6.3450" data-lng="106.7820">Cinere</option>
               <option value="Sawangan" data-ongkir="15000" data-range="Rp12.000 – Rp18.000" data-lat="-6.4015" data-lng="106.7660">Sawangan</option>
               <option value="Pancoran Mas" data-ongkir="20000" data-range="Rp16.000 – Rp24.000" data-lat="-6.3950" data-lng="106.8150">Pancoran Mas</option>
@@ -340,7 +352,7 @@
       </div>
       <div class="p-5 space-y-2 text-sm">
         <div class="font-extrabold">Toko Berkah Limo ( Pasar Warga Depok )</div>
-        <div>Kecamatan Limo, Kota Depok • 08.00 – 20.00 WIB</div>
+        <div>Dekat Musholla Al Hidayah Pemakaman Pulomangga, Kec. Limo, Depok • 08.00 – 20.00 WIB</div>
         <div class="font-bold text-[#047857]">0838-1178-2111</div>
       </div>
     </div>
@@ -460,7 +472,7 @@
               <button type="button" onclick="ambilLokasiGPS()" class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-semibold">📍 Gunakan Lokasi Saya</button>
             </div>
             <div id="mapPenjual" class="w-full h-44 rounded-xl border border-gray-300 z-0"></div>
-            <div class="text-[11px] text-gray-500">Koordinat: <span id="labelKoordinatPenjual">-6.377500, 106.782600</span></div>
+            <div class="text-[11px] text-gray-500">Koordinat: <span id="labelKoordinatPenjual">-6.374516, 106.7786974</span></div>
           </div>
           <button type="button" onclick="simpanProdukPenjual()" id="btnSimpanProduk" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">💾 Simpan &amp; Tayangkan Produk</button>
         </div>
@@ -469,13 +481,13 @@
           <div id="mapPembeli" class="hidden"></div>
           <div id="labelKoordinatPembeli" class="hidden"></div>
         </div>
-        <input type="hidden" id="inputLat" value="-6.377500">
-        <input type="hidden" id="inputLng" value="106.782600">
+        <input type="hidden" id="inputLat" value="-6.374516">
+        <input type="hidden" id="inputLng" value="106.7786974">
       </div>
     </div>
   </div>
 
-  <!-- Modal Detail Produk (Pill Foto | Video pojok kanan atas, tanpa bar Upload MP4 / + URL) -->
+  <!-- Modal Detail Produk (Pill Foto | Video pojok kanan atas) -->
   <div id="modal-detail-produk" class="fixed inset-0 z-[110] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) tutupDetailProduk()">
     <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
       <div class="relative bg-black shrink-0">
@@ -523,8 +535,10 @@
     const DEFAULT_SB_KEY = "sb_publishable_TdJVYl-OnHAAzMImkXlBxA_FlChIyTX";
     const CS_PROXY_ENDPOINT = "/api/cs-chat";
 
+    const TITIK_PASAR_WARGA_DEPOK = { lat: -6.374516, lng: 106.7786974 };
+
     const KOORDINAT_KECAMATAN = {
-      "Limo": { lat: -6.3775, lng: 106.7826 },
+      "Limo": { lat: -6.374516, lng: 106.7786974 },
       "Cinere": { lat: -6.3450, lng: 106.7820 },
       "Sawangan": { lat: -6.4015, lng: 106.7660 },
       "Pancoran Mas": { lat: -6.3950, lng: 106.8150 },
@@ -547,7 +561,7 @@
     let kataKunciProduk = "";
 
     const defaultProdukLokal = [
-      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan Rumah Tangga", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", lat: -6.3775, lng: 106.7826, ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
+      { id: 1, nama: "SAPIRCling Lerak Nanas", kategori: "Kebersihan Rumah Tangga", berat_isi: "450 ml", harga: 15000, stok: 25, toko: "SAPIRCling Limo", kecamatan: "Limo", wa: "6283811782111", deskripsi: "Sabun cuci piring alami.", bahan: "ekstrak lerak, nanas", manfaat: "angkat lemak, lembut di tangan", lat: -6.374516, lng: 106.7786974, ikon: "🧴", warnaBg: "bg-emerald-50 border-emerald-200" }
     ];
 
     let produkList = [...defaultProdukLokal];
@@ -659,14 +673,15 @@
       return "video/mp4";
     }
 
-    /* ================= AUTO-PLAY 1 VIDEO SAAT SCROLL ================= */
+    /* ================= AUTO-PLAY VIDEO BERGANTIAN KIRI ↔ KANAN SAAT SCROLL ================= */
     function setupAutoPlayVideoScroll() {
       if (observerVideoScroll) observerVideoScroll.disconnect();
       const cards = Array.from(document.querySelectorAll("article[data-video-url]"));
       if (!cards.length || typeof IntersectionObserver === "undefined") return;
 
-      const visibleRatios = new Map();
+      const visibleSet = new Set();
       let aktifCard = null;
+      let preferSisi = "kiri"; // bergantian kiri <-> kanan setiap pindah baris/scroll
 
       const matikanSemuaVideo = (kecualiCard = null) => {
         cards.forEach((card) => {
@@ -683,33 +698,40 @@
         if (!url || !slot) return;
         matikanSemuaVideo(card);
         aktifCard = card;
+        preferSisi = (card.dataset.col === "kiri") ? "kanan" : "kiri";
         const mime = deteksiMimeVideo(url);
         slot.innerHTML = `<video src="${escapeHTML(url)}" type="${mime}" autoplay loop muted playsinline preload="metadata" class="w-full h-full object-cover bg-black pointer-events-none"></video>`;
         const vid = slot.querySelector("video");
         if (vid) vid.play().catch(() => {});
       };
 
-      observerVideoScroll = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) visibleRatios.set(entry.target, entry.intersectionRatio);
-          else visibleRatios.delete(entry.target);
-        });
-
-        let terbaik = null;
-        let skorTerbaik = 0.45;
-        visibleRatios.forEach((ratio, card) => {
-          if (ratio > skorTerbaik) {
-            skorTerbaik = ratio;
-            terbaik = card;
-          }
-        });
-
-        if (terbaik) putarDiCard(terbaik);
-        else if (aktifCard && !visibleRatios.has(aktifCard)) {
+      const pilihKandidatZigZag = () => {
+        const kandidat = Array.from(visibleSet).filter((c) => c.dataset.videoUrl);
+        if (!kandidat.length) {
           matikanSemuaVideo(null);
           aktifCard = null;
+          return;
         }
-      }, { threshold: [0.45, 0.65, 0.85] });
+        // Urutkan berdasarkan posisi paling tengah di layar
+        const tengahLayar = window.innerHeight / 2;
+        kandidat.sort((a, b) => {
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          return Math.abs((ra.top + ra.height / 2) - tengahLayar) - Math.abs((rb.top + rb.height / 2) - tengahLayar);
+        });
+        // Prioritaskan kartu di sisi berlawanan (kiri <-> kanan) agar tidak monoton
+        const berbedaSisi = kandidat.find((c) => c.dataset.col === preferSisi && c !== aktifCard);
+        const pilihan = berbedaSisi || kandidat[0];
+        if (pilihan && pilihan !== aktifCard) putarDiCard(pilihan);
+      };
+
+      observerVideoScroll = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) visibleSet.add(entry.target);
+          else visibleSet.delete(entry.target);
+        });
+        pilihKandidatZigZag();
+      }, { threshold: [0.45, 0.7] });
 
       cards.forEach((card) => observerVideoScroll.observe(card));
     }
@@ -987,9 +1009,10 @@
           const videoFix = fromRowVideo || ambilVideoDariProduk(item, sb.url);
           if (fromRowVideo) simpanCacheVideo(item, fromRowVideo);
           const kecFix = item.kecamatan || "Limo";
-          const refKec = KOORDINAT_KECAMATAN[kecFix] || KOORDINAT_KECAMATAN["Limo"];
+          const refKec = KOORDINAT_KECAMATAN[kecFix] || TITIK_PASAR_WARGA_DEPOK;
           const rawLat = Number(item.lat), rawLng = Number(item.lng);
-          const isDefaultLimo = Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005;
+          const isDefaultLimo = (Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005)
+            || (Math.abs(rawLat - (-6.374516)) < 0.0005 && Math.abs(rawLng - 106.7786974) < 0.0005);
           const latFix = Number.isFinite(rawLat) && rawLat !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLat : refKec.lat;
           const lngFix = Number.isFinite(rawLng) && rawLng !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
           return {
@@ -1244,12 +1267,12 @@
       renderDaftarProdukSaya(false);
     }
 
-    function initMapPicker(elementId, lat = -6.3775, lng = 106.7826) {
+    function initMapPicker(elementId, lat = TITIK_PASAR_WARGA_DEPOK.lat, lng = TITIK_PASAR_WARGA_DEPOK.lng) {
       setTimeout(() => {
         const el = document.getElementById(elementId);
         if (!el || !window.L) return;
         if (currentMap) currentMap.remove();
-        currentMap = L.map(elementId).setView([lat, lng], 14);
+        currentMap = L.map(elementId).setView([lat, lng], 16);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(currentMap);
         currentMarker = L.marker([lat, lng], { draggable: true }).addTo(currentMap);
         updateCoords(lat, lng);
@@ -1258,8 +1281,8 @@
       }, 200);
     }
     function updateCoords(lat, lng) {
-      document.getElementById("inputLat").value = lat.toFixed(6); document.getElementById("inputLng").value = lng.toFixed(6);
-      const lbl = document.getElementById("labelKoordinatPenjual"); if (lbl) lbl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      document.getElementById("inputLat").value = lat.toFixed(7); document.getElementById("inputLng").value = lng.toFixed(7);
+      const lbl = document.getElementById("labelKoordinatPenjual"); if (lbl) lbl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(7)}`;
     }
     function ambilLokasiGPS() {
       navigator.geolocation?.getCurrentPosition((pos) => {
@@ -1285,10 +1308,11 @@
         c.innerHTML = `<div class="col-span-2 bg-white rounded-2xl p-6 text-center border border-gray-200 space-y-2"><p class="text-sm font-bold text-gray-700">Produk "${escapeHTML(kataKunciProduk)}" tidak ditemukan.</p><button type="button" onclick="resetCariProduk()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Reset Pencarian</button></div>`;
         return;
       }
-      c.innerHTML = list.map((p) => {
+      c.innerHTML = list.map((p, idx) => {
         const idJs = formatIdJs(p.id);
         const qty = keranjang[p.id] || 0;
         const vidUrl = ambilVideoDariProduk(p);
+        const colSide = (idx % 2 === 0) ? "kiri" : "kanan";
         const aksi = qty === 0
           ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold rounded-xl shadow-sm transition active:scale-[0.98]">+ Tambah</button>`
           : `<div class="w-full flex items-center justify-between bg-amber-50 border-2 border-amber-400 rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-emerald-950 font-extrabold">−</button><span class="font-extrabold text-xs text-emerald-950">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-amber-400 text-emerald-950 font-extrabold">+</button></div>`;
@@ -1297,7 +1321,7 @@
           : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
         const badgeVideo = vidUrl ? `<span class="absolute bottom-2 right-2 bg-gray-950/85 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow z-10">▶ Video</span>` : "";
         const slotAuto = vidUrl ? `<div data-autoplay-slot class="absolute inset-0 pointer-events-none"></div>` : "";
-        return `<article data-video-url="${escapeHTML(vidUrl)}" class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100 aspect-square overflow-hidden">${mediaGrid}${slotAuto}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow z-10">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-amber-600">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
+        return `<article data-col="${colSide}" data-video-url="${escapeHTML(vidUrl)}" class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100 aspect-square overflow-hidden">${mediaGrid}${slotAuto}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow z-10">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-amber-600">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
       }).join("");
       setupAutoPlayVideoScroll();
     }
@@ -1346,9 +1370,10 @@
       const { items } = getRingkasanBelanja();
       const first = items[0] || getProdukAktif()[0];
       const kec = first?.kecamatan || "Limo";
-      const refKec = KOORDINAT_KECAMATAN[kec] || KOORDINAT_KECAMATAN["Limo"];
+      const refKec = KOORDINAT_KECAMATAN[kec] || TITIK_PASAR_WARGA_DEPOK;
       const rawLat = Number(first?.lat), rawLng = Number(first?.lng);
-      const isDefaultLimo = Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005;
+      const isDefaultLimo = (Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005)
+        || (Math.abs(rawLat - (-6.374516)) < 0.0005 && Math.abs(rawLng - 106.7786974) < 0.0005);
       const lat = Number.isFinite(rawLat) && rawLat !== 0 && !(kec !== "Limo" && isDefaultLimo) ? rawLat : refKec.lat;
       const lng = Number.isFinite(rawLng) && rawLng !== 0 && !(kec !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
       return { lat, lng, kecamatan: kec, toko: first?.nama_toko || first?.toko || "Toko Berkah Limo ( Pasar Warga Depok )" };
@@ -1360,7 +1385,7 @@
       let seqRute = 0;
       setTimeout(() => {
         if (mapCheckout) mapCheckout.remove();
-        mapCheckout = L.map("mapCheckout").setView([destLat, destLng], 12);
+        mapCheckout = L.map("mapCheckout").setView([destLat, destLng], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(mapCheckout);
         L.circleMarker([toko.lat, toko.lng], { radius: 7, color: "#059669", fillColor: "#10B981", fillOpacity: 0.9 }).addTo(mapCheckout).bindPopup(`Asal: ${toko.toko} (${toko.kecamatan})`);
         markerCheckout = L.marker([destLat, destLng], { draggable: true }).addTo(mapCheckout);
@@ -1391,7 +1416,7 @@
     }
     function sinkronPetaKeKecamatan() {
       const opt = document.getElementById("kecamatanPembeli").selectedOptions[0];
-      initMapCheckout(parseFloat(opt?.dataset?.lat) || -6.3775, parseFloat(opt?.dataset?.lng) || 106.7826);
+      initMapCheckout(parseFloat(opt?.dataset?.lat) || TITIK_PASAR_WARGA_DEPOK.lat, parseFloat(opt?.dataset?.lng) || TITIK_PASAR_WARGA_DEPOK.lng);
       hitungTotalCheckout();
     }
     function pakaiGPSPembeli() {
