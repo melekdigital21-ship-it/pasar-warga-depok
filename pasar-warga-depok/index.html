@@ -138,7 +138,7 @@
     <div class="w-full max-w-[480px] bg-white/95 backdrop-blur border-t border-gray-200 px-2 py-1.5 pointer-events-auto grid grid-cols-4 gap-1 text-[10px] font-bold text-gray-600 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
       <button type="button" onclick="pilihKategori('Semua'); resetCariProduk(); window.scrollTo({top:0,behavior:'smooth'})" class="flex flex-col items-center py-1 rounded-xl text-[#059669]">🏠<span>Beranda</span></button>
       <button type="button" onclick="bukaModalCS()" class="flex flex-col items-center py-1 rounded-xl">🤖<span>CS Pintar</span></button>
-      <button type="button" id="btnLihatKeranjang" onclick="bukaModalKeranjang()" class="flex flex-col items-center py-1 rounded-xl text-[#EA580C]">
+      <button type="button" id="btnLihatKeranjang" onclick="bukaModalKeranjang()" class="flex flex-col items-center py-1 rounded-xl text-amber-600">
         <span>🛒 <span id="barTotalItem">0</span></span>
         <span id="barTotalHarga" class="text-[9px] text-gray-700 leading-none">Rp0</span>
       </button>
@@ -176,7 +176,7 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="simpanDanMuatSupabase()" id="btnSimpanSupabase" class="py-3 px-4 bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm rounded-xl">Simpan &amp; Muat Data</button>
-          <button type="button" onclick="resetKeDataLokal()" class="py-3 px-4 bg-orange-50 hover:bg-orange-100 text-[#EA580C] border border-orange-200 font-extrabold text-sm rounded-xl">Reset ke Data Lokal</button>
+          <button type="button" onclick="resetKeDataLokal()" class="py-3 px-4 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-sm rounded-xl">Reset ke Data Lokal</button>
         </div>
         <button type="button" onclick="bersihkanCacheVideoLokal()" class="w-full py-2.5 px-4 bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-xs rounded-xl">Bersihkan Cache Video Browser</button>
       </div>
@@ -297,7 +297,7 @@
         <p id="notifCheckout" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-center"></p>
       </div>
       <div class="p-4 bg-white border-t border-gray-100 shrink-0">
-        <button type="button" id="btnProsesCheckout" onclick="prosesCheckoutKeWA()" class="w-full py-3.5 px-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-extrabold text-sm rounded-2xl shadow-md">Pesan via WhatsApp</button>
+        <button type="button" id="btnProsesCheckout" onclick="prosesCheckoutKeWA()" class="w-full py-3.5 px-4 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-sm rounded-2xl shadow-md">Pesan via WhatsApp</button>
       </div>
     </div>
   </div>
@@ -316,7 +316,7 @@
         <a id="linkKirimWA" href="https://wa.me/6283811782111" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 bg-[#25D366] text-white font-extrabold text-sm rounded-xl text-center block">Lanjut Kirim ke WhatsApp</a>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="salinTeksWA()" id="btnSalinWA" class="py-2.5 bg-gray-100 text-gray-700 font-bold text-xs rounded-xl">Salin Pesan</button>
-          <button type="button" onclick="tutupModal('modalPratinjauWA')" class="py-2.5 bg-orange-50 text-[#EA580C] font-bold text-xs rounded-xl">Ubah Pesanan</button>
+          <button type="button" onclick="tutupModal('modalPratinjauWA')" class="py-2.5 bg-amber-50 text-amber-950 font-bold text-xs rounded-xl">Ubah Pesanan</button>
         </div>
       </div>
     </div>
@@ -339,7 +339,7 @@
 
   <!-- Modal Penjual / Auth -->
   <div id="authModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-3">
-    <div class="bg-white rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl border border-orange-200">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl border border-amber-200">
       <div class="sticky top-0 bg-emerald-700 text-white px-4 py-3 flex items-center justify-between rounded-t-2xl z-10">
         <h3 id="authModalTitle" class="font-bold text-base">Kelola Produk Penjual</h3>
         <button type="button" onclick="tutupAuthModal()" class="text-white/90 hover:text-white text-2xl leading-none">&times;</button>
@@ -376,7 +376,7 @@
               </div>
               <input type="password" id="regPinPenjual" inputmode="numeric" maxlength="6" placeholder="Buat PIN (4–6 angka) *" class="w-full rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs font-bold">
               <div class="flex gap-2">
-                <button type="button" onclick="daftarPenjualBaru()" id="btnDaftarPenjualBaru" class="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer">Simpan &amp; Aktifkan PIN</button>
+                <button type="button" onclick="daftarPenjualBaru()" id="btnDaftarPenjualBaru" class="flex-1 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold cursor-pointer">Simpan &amp; Aktifkan PIN</button>
                 <button type="button" onclick="togglePanelDaftarPenjual(false)" class="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer">Batal</button>
               </div>
               <p id="statusDaftarPenjual" class="text-[11px] font-semibold text-emerald-800"></p>
@@ -473,7 +473,7 @@
         <!-- Pill Toggle Foto | Video pojok kanan atas -->
         <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
           <div class="inline-flex items-center bg-white/95 backdrop-blur rounded-full p-1 shadow-lg border border-black/10">
-            <button type="button" id="btnTabFotoDetail" onclick="switchMediaDetail('foto')" class="px-3 py-1 rounded-full text-xs font-extrabold transition bg-[#EA580C] text-white">Foto</button>
+            <button type="button" id="btnTabFotoDetail" onclick="switchMediaDetail('foto')" class="px-3 py-1 rounded-full text-xs font-extrabold transition bg-amber-400 text-emerald-950">Foto</button>
             <button type="button" id="btnTabVideoDetail" onclick="switchMediaDetail('video')" class="px-3 py-1 rounded-full text-xs font-extrabold transition text-gray-800 hover:bg-gray-100">Video</button>
           </div>
           <button type="button" onclick="tutupDetailProduk()" aria-label="Tutup detail" class="w-8 h-8 rounded-full bg-white/95 text-gray-900 font-extrabold text-base flex items-center justify-center shadow-lg">✕</button>
@@ -491,7 +491,7 @@
           <span id="detail-stok" class="text-xs font-bold text-gray-500"></span>
         </div>
         <h3 id="detail-nama" class="text-lg font-extrabold text-gray-900"></h3>
-        <div id="detail-harga" class="text-xl font-extrabold text-[#EA580C]"></div>
+        <div id="detail-harga" class="text-xl font-extrabold text-amber-600"></div>
         <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 text-sm space-y-2">
           <div><span class="font-bold text-xs uppercase block">Deskripsi</span><p id="detail-deskripsi"></p></div>
           <div><span class="font-bold text-xs uppercase block">Bahan</span><p id="detail-bahan"></p></div>
@@ -501,7 +501,7 @@
       <div class="p-4 border-t bg-white flex gap-2 shrink-0">
         <button type="button" onclick="tutupDetailProduk()" class="px-4 py-3 rounded-xl border text-sm font-bold text-gray-600">Tutup</button>
         <button type="button" id="detail-btn-edit" onclick="editProdukDariDetail()" class="px-4 py-3 rounded-xl bg-amber-100 text-amber-950 text-sm font-extrabold">Edit</button>
-        <button type="button" id="detail-btn-tambah" class="flex-1 px-4 py-3 rounded-xl bg-[#EA580C] text-white text-sm font-extrabold">+ Tambah</button>
+        <button type="button" id="detail-btn-tambah" class="flex-1 px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-sm font-extrabold">+ Tambah</button>
       </div>
     </div>
   </div>
@@ -1322,15 +1322,15 @@
         const qty = keranjang[p.id] || 0;
         const vidUrl = ambilVideoDariProduk(p);
         const aksi = qty === 0
-          ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold rounded-xl">+ Tambah</button>`
-          : `<div class="w-full flex items-center justify-between bg-orange-50 border-2 border-[#EA580C] rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-[#EA580C] font-extrabold">−</button><span class="font-extrabold text-xs">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-[#EA580C] text-white font-extrabold">+</button></div>`;
+          ? `<button type="button" onclick="ubahQty(${idJs}, 1)" class="w-full py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold rounded-xl shadow-sm transition active:scale-[0.98]">+ Tambah</button>`
+          : `<div class="w-full flex items-center justify-between bg-amber-50 border-2 border-amber-400 rounded-xl p-0.5"><button type="button" onclick="ubahQty(${idJs}, -1)" class="w-7 h-7 rounded-lg bg-white text-emerald-950 font-extrabold">−</button><span class="font-extrabold text-xs text-emerald-950">${qty}</span><button type="button" onclick="ubahQty(${idJs}, 1)" class="w-7 h-7 rounded-lg bg-amber-400 text-emerald-950 font-extrabold">+</button></div>`;
         const mediaGrid = p.foto_url
           ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-cover" />`
           : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
         const badgeVideo = vidUrl
           ? `<span class="absolute bottom-2 right-2 bg-gray-950/85 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">▶ Video</span>`
           : "";
-        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
+        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-amber-600">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
       }).join("");
     }
 
@@ -1411,7 +1411,7 @@
           ongkirOjolPeta = hitungTarifOjolDepok(estimasiAwalKm);
           isRuteJalanRaya = false;
           if (lineCheckout) mapCheckout.removeLayer(lineCheckout);
-          lineCheckout = L.polyline([[toko.lat, toko.lng], [lat, lng]], { color: "#EA580C", dashArray: "5,6" }).addTo(mapCheckout);
+          lineCheckout = L.polyline([[toko.lat, toko.lng], [lat, lng]], { color: "#F59E0B", dashArray: "5,6" }).addTo(mapCheckout);
           document.getElementById("labelJarakOjol").textContent = `Jarak: ± ${jarakOjolKm} km (${toko.kecamatan} → tujuan)`;
           document.getElementById("labelTarifOjol").textContent = `Tarif: ± ${formatRupiah(ongkirOjolPeta)}`;
           hitungTotalCheckout();
@@ -1422,7 +1422,7 @@
           ongkirOjolPeta = hitungTarifOjolDepok(rute.km);
           isRuteJalanRaya = true;
           if (lineCheckout) mapCheckout.removeLayer(lineCheckout);
-          lineCheckout = L.polyline(rute.coords || [[toko.lat, toko.lng], [lat, lng]], { color: "#EA580C", weight: 3.5 }).addTo(mapCheckout);
+          lineCheckout = L.polyline(rute.coords || [[toko.lat, toko.lng], [lat, lng]], { color: "#F59E0B", weight: 3.5 }).addTo(mapCheckout);
           mapCheckout.fitBounds(lineCheckout.getBounds(), { padding: [18, 18] });
           document.getElementById("labelJarakOjol").textContent = `Jarak: ${jarakOjolKm} km rute (${toko.kecamatan} → tujuan)`;
           document.getElementById("labelTarifOjol").textContent = `Tarif: ± ${formatRupiah(ongkirOjolPeta)}`;
@@ -1546,12 +1546,12 @@
       if (btnEl) {
         const labelAsli = btnEl.dataset.label || "+ Keranjang";
         btnEl.textContent = "✓ Masuk";
-        btnEl.classList.remove("bg-[#EA580C]", "hover:bg-[#C2410C]");
-        btnEl.classList.add("bg-[#059669]");
+        btnEl.classList.remove("bg-amber-400", "hover:bg-amber-300", "text-emerald-950");
+        btnEl.classList.add("bg-[#059669]", "text-white");
         setTimeout(() => {
           btnEl.textContent = labelAsli;
-          btnEl.classList.remove("bg-[#059669]");
-          btnEl.classList.add("bg-[#EA580C]", "hover:bg-[#C2410C]");
+          btnEl.classList.remove("bg-[#059669]", "text-white");
+          btnEl.classList.add("bg-amber-400", "hover:bg-amber-300", "text-emerald-950");
         }, 900);
       }
     }
@@ -1569,7 +1569,7 @@
           ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}\\'>${p.ikon || "📦"}</div>'" class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0" />`
           : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${p.warnaBg || "bg-emerald-50 border border-emerald-200"}">${p.ikon || "📦"}</div>`;
         const tombol = stokNum > 0
-          ? `<button type="button" data-label="+ Keranjang" onclick="event.stopPropagation(); tambahKeKeranjangDariCS(${idJs}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
+          ? `<button type="button" data-label="+ Keranjang" onclick="event.stopPropagation(); tambahKeKeranjangDariCS(${idJs}, this)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-emerald-950 text-[11px] font-extrabold active:scale-95 transition">+ Keranjang</button>`
           : `<span class="shrink-0 px-2 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">Habis</span>`;
         return `<div role="button" tabindex="0" onclick="bukaDetailProdukDariCS(${idJs})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bukaDetailProdukDariCS(${idJs});}" class="flex items-center gap-2.5 bg-[#FFFDF5] hover:bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 cursor-pointer transition">` +
           `${thumb}` +
@@ -1577,7 +1577,7 @@
             `<div class="text-xs font-extrabold text-gray-900 leading-snug underline decoration-emerald-300/80 underline-offset-2">${escapeHTML(p.nama)}</div>` +
             `<div class="text-[10px] text-gray-500 truncate">${escapeHTML(p.kategori)}${ukuranLabel}${tokoLabel ? ` • ${escapeHTML(tokoLabel)}` : ""}</div>` +
             `<div class="flex items-center justify-between gap-1 mt-0.5">` +
-              `<span class="text-xs font-extrabold text-[#EA580C]">${formatRupiah(p.harga)}</span>` +
+              `<span class="text-xs font-extrabold text-amber-600">${formatRupiah(p.harga)}</span>` +
               `<span class="text-[10px] font-semibold text-gray-500">${stokLabel}</span>` +
             `</div>` +
           `</div>` +
@@ -1722,224 +1722,12 @@
       const btnFoto = document.getElementById("btnTabFotoDetail");
       const btnVideo = document.getElementById("btnTabVideoDetail");
       if (mode === "video") {
-        btnVideo?.classList.add("bg-[#EA580C]", "text-white");
+        btnVideo?.classList.add("bg-amber-400", "text-emerald-950");
         btnVideo?.classList.remove("text-gray-800", "hover:bg-gray-100");
-        btnFoto?.classList.remove("bg-[#EA580C]", "text-white");
+        btnFoto?.classList.remove("bg-amber-400", "text-emerald-950");
         btnFoto?.classList.add("text-gray-800", "hover:bg-gray-100");
       } else {
-        btnFoto?.classList.add("bg-[#EA580C]", "text-white");
+        btnFoto?.classList.add("bg-amber-400", "text-emerald-950");
         btnFoto?.classList.remove("text-gray-800", "hover:bg-gray-100");
-        btnVideo?.classList.remove("bg-[#EA580C]", "text-white");
-        btnVideo?.classList.add("text-gray-800", "hover:bg-gray-100");
-      }
-    }
-
-    function renderMediaFotoDetail(p) {
-      const mediaWrap = document.getElementById("detail-media-wrap");
-      if (p.foto_url) {
-        mediaWrap.innerHTML = `<img src="${escapeHTML(p.foto_url)}" class="w-full h-full object-contain" />`;
-      } else {
-        mediaWrap.innerHTML = `<div class="text-6xl p-10">${p.ikon}</div>`;
-      }
-    }
-
-    function renderMediaVideoDetail(p) {
-      const mediaWrap = document.getElementById("detail-media-wrap");
-      const vidUrl = ambilVideoDariProduk(p);
-      if (!vidUrl) {
-        mediaWrap.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center text-center p-6 text-white gap-2">
-            <div class="text-sm font-bold text-amber-200">Belum ada video untuk produk ini</div>
-          </div>
-        `;
-        return;
-      }
-      const mime = deteksiMimeVideo(vidUrl);
-      mediaWrap.innerHTML = `
-        <div class="relative w-full h-full bg-black flex items-center justify-center">
-          <video id="detailVideoPlayer" controls playsinline autoplay loop muted preload="auto" class="w-full h-full object-contain bg-black">
-            <source src="${escapeHTML(vidUrl)}" type="${mime}">
-            <source src="${escapeHTML(vidUrl)}" type="video/mp4">
-          </video>
-          <div id="detailVideoErrorBox" class="hidden absolute inset-0 bg-black/85 text-white p-5 flex flex-col items-center justify-center text-center gap-2 text-xs">
-            <div class="font-bold text-amber-300">Video MP4 belum bisa diputar otomatis di browser ini.</div>
-            <a href="${escapeHTML(vidUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 font-bold underline">Buka MP4 di Tab Baru</a>
-            <button type="button" onclick="switchMediaDetail('foto')" class="px-3 py-1 rounded-lg bg-white/15 font-bold">Kembali ke Foto</button>
-          </div>
-        </div>
-      `;
-      const vid = document.getElementById("detailVideoPlayer");
-      const errBox = document.getElementById("detailVideoErrorBox");
-      if (vid) {
-        vid.addEventListener("error", () => { if (errBox) errBox.classList.remove("hidden"); });
-        vid.querySelector("source")?.addEventListener("error", () => { if (errBox) errBox.classList.remove("hidden"); });
-        vid.load();
-        vid.play().catch(() => {});
-      }
-    }
-
-    function toggleFormVideoDetail(forceOpen = false) {
-      const form = document.getElementById("detail-video-form");
-      const inp = document.getElementById("inputVideoUrlDetail");
-      if (!form) return;
-      if (forceOpen) form.classList.remove("hidden");
-      else form.classList.toggle("hidden");
-      if (!form.classList.contains("hidden") && inp && produkDetailAktif) {
-        inp.value = ambilVideoDariProduk(produkDetailAktif) || "";
-        inp.focus();
-      }
-    }
-
-    async function simpanVideoUrlDetail() {
-      const p = produkDetailAktif;
-      const inp = document.getElementById("inputVideoUrlDetail");
-      const rawUrl = (inp?.value || "").trim();
-      if (!p) return;
-      const normUrl = normalisasiVideoUrl(rawUrl);
-      p.video_url = normUrl;
-      simpanCacheVideo(p, normUrl);
-
-      const sb = getSbConfig();
-      if (sb.url && sb.key && p.id !== undefined && p.id !== null) {
-        try {
-          await kirimWriteProdukAman(
-            `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(p.id))}`,
-            "PATCH",
-            sb.key,
-            { video_url: normUrl || null }
-          );
-        } catch (_) {}
-      }
-
-      document.getElementById("detail-video-form")?.classList.add("hidden");
-      renderProduk();
-      bukaDetailProduk(p.id, Boolean(normUrl));
-    }
-
-    async function uploadVideoFileDetail(inputEl) {
-      const p = produkDetailAktif;
-      const file = inputEl?.files?.[0];
-      if (!p || !file) return;
-      const hint = document.getElementById("detail-media-hint");
-      if (hint) hint.textContent = "Mengunggah video MP4...";
-
-      const videoSiap = (await kompresVideo1x1(file)) || file;
-      const sb = getSbConfig();
-      const waPenjual = normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN);
-      const isMp4 = (videoSiap?.type || file.type || "").includes("mp4") || /\.mp4$/i.test(file.name || "");
-      const mime = isMp4 ? "video/mp4" : (videoSiap?.type || "video/mp4");
-      const ext = isMp4 ? "mp4" : "webm";
-      const vidName = `${waPenjual}_${p.id}_vid_${Date.now()}.${ext}`;
-      let videoUrl = "";
-
-      if (sb.url && sb.key) {
-        try {
-          const upVid = await fetch(`${sb.url}/storage/v1/object/produk-media/${vidName}`, {
-            method: "POST",
-            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}`, "Content-Type": mime, "x-upsert": "true" },
-            body: videoSiap
-          });
-          if (upVid.ok) {
-            videoUrl = `${sb.url}/storage/v1/object/public/produk-media/${vidName}`;
-            cacheListVideoStorage = null;
-            await kirimWriteProdukAman(
-              `${sb.url}/rest/v1/products?id=eq.${encodeURIComponent(String(p.id))}`,
-              "PATCH",
-              sb.key,
-              { video_url: videoUrl }
-            );
-          }
-        } catch (_) {}
-      }
-      if (!videoUrl) videoUrl = URL.createObjectURL(videoSiap);
-
-      p.video_url = videoUrl;
-      simpanCacheVideo(p, videoUrl);
-      renderProduk();
-      bukaDetailProduk(p.id, true);
-    }
-
-    async function switchMediaDetail(mode) {
-      const p = produkDetailAktif;
-      if (!p) return;
-      clearTimeout(timerAutoVideoDetail);
-      let vidUrl = ambilVideoDariProduk(p);
-
-      if (mode === "video") {
-        setPillMediaState("video");
-        if (!vidUrl) {
-          const mediaWrap = document.getElementById("detail-media-wrap");
-          if (mediaWrap) {
-            mediaWrap.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs font-bold text-amber-200 p-6">Memeriksa video di Supabase...</div>`;
-          }
-          const foundUrl = await cariVideoDiStorageSupabase(p);
-          if (produkDetailAktif?.id !== p.id) return;
-          if (foundUrl) {
-            p.video_url = foundUrl;
-            simpanCacheVideo(p, foundUrl);
-            vidUrl = foundUrl;
-            renderProduk();
-          }
-        }
-        renderMediaVideoDetail(p);
-      } else {
-        setPillMediaState("foto");
-        renderMediaFotoDetail(p);
-      }
-    }
-
-    function bukaDetailProduk(id, langsungVideo = false) {
-      const p = getProdukAktif().find((x) => String(x.id) === String(id)); if (!p) return;
-      window.produkAktifId = p.id;
-      produkDetailAktif = p;
-      clearTimeout(timerAutoVideoDetail);
-
-      const vidUrl = ambilVideoDariProduk(p);
-      if (vidUrl && !p.video_url) p.video_url = vidUrl;
-      document.getElementById("detail-video-form")?.classList.add("hidden");
-      switchMediaDetail((langsungVideo && vidUrl) ? "video" : "foto");
-
-      document.getElementById("detail-kategori").textContent = p.kategori;
-      const elBerat = document.getElementById("detail-berat");
-      if (p.berat_isi) { elBerat.textContent = `⚖️ ${p.berat_isi}`; elBerat.classList.remove("hidden"); } else { elBerat.classList.add("hidden"); }
-      document.getElementById("detail-stok").textContent = `Stok: ${p.stok ?? 0}`;
-      document.getElementById("detail-nama").textContent = p.nama;
-      document.getElementById("detail-harga").textContent = formatRupiah(p.harga);
-      document.getElementById("detail-deskripsi").textContent = p.deskripsi;
-      document.getElementById("detail-bahan").textContent = p.bahan;
-      document.getElementById("detail-manfaat").textContent = p.manfaat;
-      document.getElementById("detail-btn-tambah").onclick = () => { ubahQty(p.id, 1); tutupDetailProduk(); };
-      document.getElementById("modal-detail-produk").classList.remove("hidden");
-    }
-    function tutupDetailProduk() {
-      clearTimeout(timerAutoVideoDetail);
-      const vid = document.getElementById("detailVideoPlayer");
-      if (vid) { try { vid.pause(); } catch (_) {} }
-      produkDetailAktif = null;
-      document.getElementById("modal-detail-produk").classList.add("hidden");
-    }
-    function editProdukDariDetail() {
-      if (!window.penjualTerverifikasi) { tutupDetailProduk(); bukaModalPenjualAman(); return alert("Masukkan PIN penjual terlebih dahulu."); }
-      bukaEditDariDaftar(window.produkAktifId);
-    }
-
-    async function simpanDanMuatSupabase() {
-      const url = document.getElementById("inputSupabaseUrl").value.trim().replace(/\/+$/, "");
-      const key = document.getElementById("inputSupabaseKey").value.trim();
-      localStorage.setItem(SB_URL_KEY, url); localStorage.setItem(SB_ANON_KEY, key);
-      await muatProdukDariSupabase(url, key, true);
-    }
-    function resetKeDataLokal() {
-      localStorage.removeItem(SB_URL_KEY); localStorage.removeItem(SB_ANON_KEY);
-      produkList = [...defaultProdukLokal]; window.produkList = produkList; renderProduk();
-    }
-
-    window.addEventListener("load", async () => {
-      renderKategori(); renderProduk(); updateBarKeranjang();
-      const sb = getSbConfig();
-      if (sb.url && sb.key) await muatProdukDariSupabase(sb.url, sb.key, false);
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  </script>
-</body>
-</html>
+        btnVideo?.classList.remove("bg-amber-400", "text-emerald-950");
+        btnVideo?.classList.add("text-gray-8
