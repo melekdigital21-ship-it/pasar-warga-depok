@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Toko Berkah Limo — Pasar Warga Depok</title>
+  <title>Toko Berkah Limo ( Pasar Warga Depok )</title>
   <meta name="google-site-verification" content="rzBWN_MR62bsSM7pwjEmz5hy_blQ-kQlnp4TMQmKHpw" />
 
   <!-- PWA Meta -->
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
-<body class="min-h-screen bg-[#FFFDF5] text-gray-800 pb-24">
+<body class="min-h-screen bg-[#FFFDF5] text-gray-800 pb-28">
 
   <div class="w-full max-w-[480px] mx-auto min-h-screen bg-[#FFFDF5] shadow-[0_0_40px_rgba(0,0,0,0.05)]">
 
@@ -53,7 +53,7 @@
         <button
           type="button"
           onclick="klikLogoPenjual()"
-          title="Toko Berkah Limo"
+          title="Toko Berkah Limo ( Pasar Warga Depok )"
           class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-400 to-emerald-500 p-0.5 shadow-md shrink-0 flex items-center justify-center active:scale-95 transition cursor-pointer"
         >
           <div class="w-full h-full rounded-[10px] bg-[#064E3B] flex items-center justify-center">
@@ -100,9 +100,9 @@
       </div>
 
       <div class="mt-2 pt-2 border-t border-white/20 flex items-center justify-between gap-2 text-[11px] text-emerald-50 font-semibold">
-        <a href="https://www.google.com/maps/search/?api=1&query=Kecamatan+Limo,+Kota+Depok,+Jawa+Barat" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:text-amber-300 truncate">
+        <a href="https://www.google.com/maps/search/?api=1&query=-6.377500,106.782600" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:text-amber-300 truncate">
           <span class="text-amber-300">📍</span>
-          <span class="truncate">Toko Berkah Limo • Kec. Limo, Depok</span>
+          <span class="truncate">Toko Berkah Limo ( Pasar Warga Depok ) • Kec. Limo, Depok</span>
         </a>
         <div class="flex items-center gap-2 shrink-0">
           <span class="text-amber-200">08.00–20.00</span>
@@ -135,14 +135,23 @@
 
   <!-- 4. Bottom Nav: Beranda, CS Pintar, Keranjang, Profil (Klik 3x) -->
   <nav class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
-    <div class="w-full max-w-[480px] bg-white/95 backdrop-blur border-t border-gray-200 px-2 py-1.5 pointer-events-auto grid grid-cols-4 gap-1 text-[10px] font-bold text-gray-600 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-      <button type="button" onclick="pilihKategori('Semua'); resetCariProduk(); window.scrollTo({top:0,behavior:'smooth'})" class="flex flex-col items-center py-1 rounded-xl text-[#059669]">🏠<span>Beranda</span></button>
-      <button type="button" onclick="bukaModalCS()" class="flex flex-col items-center py-1 rounded-xl">🤖<span>CS Pintar</span></button>
-      <button type="button" id="btnLihatKeranjang" onclick="bukaModalKeranjang()" class="flex flex-col items-center py-1 rounded-xl text-amber-600">
-        <span>🛒 <span id="barTotalItem">0</span></span>
-        <span id="barTotalHarga" class="text-[9px] text-gray-700 leading-none">Rp0</span>
+    <div class="w-full max-w-[480px] bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#064E3B] border-t-2 border-amber-300/80 px-2.5 py-2 pointer-events-auto grid grid-cols-4 gap-1.5 text-xs font-extrabold text-emerald-50 shadow-[0_-6px_22px_rgba(6,78,59,0.28)] rounded-t-2xl">
+      <button type="button" onclick="pilihKategori('Semua'); resetCariProduk(); window.scrollTo({top:0,behavior:'smooth'})" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/15 hover:bg-white/25 text-amber-300 active:scale-95 transition">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="mt-1">Beranda</span>
       </button>
-      <button type="button" id="btnNavProfil" onclick="klikProfilNav3x()" class="flex flex-col items-center py-1 rounded-xl text-gray-700 active:scale-95 transition">👤<span>Profil</span></button>
+      <button type="button" onclick="bukaModalCS()" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/10 hover:bg-white/20 text-white active:scale-95 transition">
+        <span class="text-lg leading-none">🤖</span>
+        <span class="mt-1">CS Pintar</span>
+      </button>
+      <button type="button" id="btnLihatKeranjang" onclick="bukaModalKeranjang()" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 shadow active:scale-95 transition">
+        <span class="text-sm font-extrabold leading-none">🛒 <span id="barTotalItem">0</span></span>
+        <span id="barTotalHarga" class="text-[10px] font-extrabold text-emerald-950/90 leading-tight mt-0.5">Rp0</span>
+      </button>
+      <button type="button" id="btnNavProfil" onclick="klikProfilNav3x()" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/10 hover:bg-white/20 text-white active:scale-95 transition">
+        <span class="text-lg leading-none">👤</span>
+        <span class="mt-1">Profil</span>
+      </button>
     </div>
   </nav>
 
@@ -190,7 +199,7 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-full bg-white text-[#059669] flex items-center justify-center text-xl shadow-sm shrink-0">🤖</div>
           <div class="min-w-0">
-            <h2 class="text-sm sm:text-base font-extrabold leading-tight truncate">CS Pintar — Toko Berkah Limo</h2>
+            <h2 class="text-sm sm:text-base font-extrabold leading-tight truncate">CS Pintar — Toko Berkah Limo ( Pasar Warga Depok )</h2>
             <p class="text-[11px] text-emerald-100 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-[#FDE047] inline-block shrink-0"></span>
               <span class="truncate">Membaca Seluruh Katalog Produk</span>
@@ -219,7 +228,7 @@
       <div class="bg-[#059669] text-white px-5 py-4 flex items-center justify-between shrink-0">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold leading-tight">Keranjang &amp; Checkout</h2>
-          <p class="text-xs text-emerald-100">Toko Berkah Limo &bull; Pasar Warga Depok</p>
+          <p class="text-xs text-emerald-100">Toko Berkah Limo ( Pasar Warga Depok )</p>
         </div>
         <button type="button" onclick="tutupModal('modalKeranjang')" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xl font-bold">&times;</button>
       </div>
@@ -330,7 +339,7 @@
         <button type="button" onclick="tutupModal('modalInfo')" class="w-8 h-8 rounded-full bg-white/20 font-bold">&times;</button>
       </div>
       <div class="p-5 space-y-2 text-sm">
-        <div class="font-extrabold">Toko Berkah Limo (Pasar Warga Depok)</div>
+        <div class="font-extrabold">Toko Berkah Limo ( Pasar Warga Depok )</div>
         <div>Kecamatan Limo, Kota Depok • 08.00 – 20.00 WIB</div>
         <div class="font-bold text-[#047857]">0838-1178-2111</div>
       </div>
@@ -566,6 +575,7 @@
     window.urlVideoLama = "";
     let deferredPromptPWA = null;
     let cacheListVideoStorage = null;
+    let observerVideoScroll = null;
 
     const daftarChipCS = ["Daftar harga & ukuran", "Info SAPIRCling", "Ongkir Depok?", "Bisa COD?", "Cara pesan"];
 
@@ -647,6 +657,61 @@
       if (clean.endsWith(".webm")) return "video/webm";
       if (clean.endsWith(".ogg") || clean.endsWith(".ogv")) return "video/ogg";
       return "video/mp4";
+    }
+
+    /* ================= AUTO-PLAY 1 VIDEO SAAT SCROLL ================= */
+    function setupAutoPlayVideoScroll() {
+      if (observerVideoScroll) observerVideoScroll.disconnect();
+      const cards = Array.from(document.querySelectorAll("article[data-video-url]"));
+      if (!cards.length || typeof IntersectionObserver === "undefined") return;
+
+      const visibleRatios = new Map();
+      let aktifCard = null;
+
+      const matikanSemuaVideo = (kecualiCard = null) => {
+        cards.forEach((card) => {
+          if (card === kecualiCard) return;
+          const slot = card.querySelector("[data-autoplay-slot]");
+          if (slot && slot.innerHTML) slot.innerHTML = "";
+        });
+      };
+
+      const putarDiCard = (card) => {
+        if (!card || card === aktifCard) return;
+        const url = card.dataset.videoUrl || "";
+        const slot = card.querySelector("[data-autoplay-slot]");
+        if (!url || !slot) return;
+        matikanSemuaVideo(card);
+        aktifCard = card;
+        const mime = deteksiMimeVideo(url);
+        slot.innerHTML = `<video src="${escapeHTML(url)}" type="${mime}" autoplay loop muted playsinline preload="metadata" class="w-full h-full object-cover bg-black pointer-events-none"></video>`;
+        const vid = slot.querySelector("video");
+        if (vid) vid.play().catch(() => {});
+      };
+
+      observerVideoScroll = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) visibleRatios.set(entry.target, entry.intersectionRatio);
+          else visibleRatios.delete(entry.target);
+        });
+
+        let terbaik = null;
+        let skorTerbaik = 0.45;
+        visibleRatios.forEach((ratio, card) => {
+          if (ratio > skorTerbaik) {
+            skorTerbaik = ratio;
+            terbaik = card;
+          }
+        });
+
+        if (terbaik) putarDiCard(terbaik);
+        else if (aktifCard && !visibleRatios.has(aktifCard)) {
+          matikanSemuaVideo(null);
+          aktifCard = null;
+        }
+      }, { threshold: [0.45, 0.65, 0.85] });
+
+      cards.forEach((card) => observerVideoScroll.observe(card));
     }
 
     /* ================= NAV PROFIL 3x ================= */
@@ -929,7 +994,7 @@
           const lngFix = Number.isFinite(rawLng) && rawLng !== 0 && !(kecFix !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
           return {
             id: item.id, nama: item.name || item.nama_produk || "Produk UMKM", kategori: kategoriFix, berat_isi: beratFix,
-            harga: Number(item.price ?? item.harga) || 0, stok: stokFix, toko: item.nama_toko || item.store_name || "Toko Berkah Limo",
+            harga: Number(item.price ?? item.harga) || 0, stok: stokFix, toko: item.nama_toko || item.store_name || "Toko Berkah Limo ( Pasar Warga Depok )",
             kecamatan: kecFix, wa: item.owner_phone || NOMOR_WA_ADMIN,
             deskripsi: item.description || item.deskripsi_produk || item.keunggulan || "Produk UMKM Depok.",
             bahan: item.bahan_baku || item.bahan || "-", manfaat: item.keunggulan || item.manfaat || "-",
@@ -1230,9 +1295,11 @@
         const mediaGrid = p.foto_url
           ? `<img src="${escapeHTML(p.foto_url)}" alt="${escapeHTML(p.nama)}" loading="lazy" onerror="this.outerHTML='<div class=\\'w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}\\'>${p.ikon}</div>'" class="w-full aspect-square object-cover" />`
           : `<div class="w-full aspect-square flex items-center justify-center text-5xl ${p.warnaBg}">${p.ikon}</div>`;
-        const badgeVideo = vidUrl ? `<span class="absolute bottom-2 right-2 bg-gray-950/85 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">▶ Video</span>` : "";
-        return `<article class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100">${mediaGrid}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-amber-600">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
+        const badgeVideo = vidUrl ? `<span class="absolute bottom-2 right-2 bg-gray-950/85 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow z-10">▶ Video</span>` : "";
+        const slotAuto = vidUrl ? `<div data-autoplay-slot class="absolute inset-0 pointer-events-none"></div>` : "";
+        return `<article data-video-url="${escapeHTML(vidUrl)}" class="bg-white rounded-2xl border border-gray-200/90 overflow-hidden flex flex-col shadow-sm"><div onclick="bukaDetailProduk(${idJs})" class="relative cursor-pointer bg-gray-100 aspect-square overflow-hidden">${mediaGrid}${slotAuto}${p.berat_isi ? `<span class="absolute top-2 left-2 bg-amber-300 text-gray-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow z-10">${escapeHTML(p.berat_isi)}</span>` : ""}${badgeVideo}</div><div class="p-2.5 flex-1 flex flex-col justify-between gap-2"><div><div class="text-[10px] font-bold text-[#047857] truncate">${escapeHTML(p.kategori)}</div><h2 onclick="bukaDetailProduk(${idJs})" class="cursor-pointer text-xs font-extrabold text-gray-900 line-clamp-2 leading-snug mt-0.5">${escapeHTML(p.nama)}</h2></div><div><div class="flex items-baseline justify-between gap-1"><span class="text-sm font-extrabold text-amber-600">${formatRupiah(p.harga)}</span><span class="text-[10px] text-gray-500 font-semibold">Stok ${p.stok}</span></div><div class="mt-2">${aksi}</div></div></div></article>`;
       }).join("");
+      setupAutoPlayVideoScroll();
     }
 
     function ubahQty(id, d) { const n = (keranjang[id] || 0) + d; if (n <= 0) delete keranjang[id]; else keranjang[id] = n; renderProduk(); updateBarKeranjang(); renderIsiKeranjang(); hitungTotalCheckout(); }
@@ -1284,7 +1351,7 @@
       const isDefaultLimo = Math.abs(rawLat - (-6.3775)) < 0.0005 && Math.abs(rawLng - 106.7826) < 0.0005;
       const lat = Number.isFinite(rawLat) && rawLat !== 0 && !(kec !== "Limo" && isDefaultLimo) ? rawLat : refKec.lat;
       const lng = Number.isFinite(rawLng) && rawLng !== 0 && !(kec !== "Limo" && isDefaultLimo) ? rawLng : refKec.lng;
-      return { lat, lng, kecamatan: kec, toko: first?.nama_toko || first?.toko || "Toko Berkah Limo" };
+      return { lat, lng, kecamatan: kec, toko: first?.nama_toko || first?.toko || "Toko Berkah Limo ( Pasar Warga Depok )" };
     }
     function initMapCheckout(destLat, destLng) {
       const el = document.getElementById("mapCheckout");
@@ -1372,7 +1439,7 @@
       const totalTeks = document.getElementById("checkoutTotal").textContent;
       const infoJarak = mode === "antarwarga" && jarakOjolKm ? ` (${toko.kecamatan} → ${kec}, ${jarakOjolKm} km${isRuteJalanRaya ? " rute" : " perkiraan"})` : "";
       const catatanOngkir = mode === "antarwarga" ? "\n_Catatan: Ongkir di atas hanya estimasi awal; tarif final mengikuti aplikasi/driver saat pemesanan._" : "";
-      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nEstimasi Ongkir${infoJarak}: ${ongkirTeks}\nEstimasi Total: ${totalTeks}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}${catatanOngkir}`;
+      teksPesanWATerakhir = `*PESANAN — Toko Berkah Limo ( Pasar Warga Depok )*\n${items.map((i) => `• ${i.nama}${i.berat_isi ? ` [${i.berat_isi}]` : ""} (${i.qty}x)`).join("\n")}\nSubtotal: ${formatRupiah(subtotal)}\nEstimasi Ongkir${infoJarak}: ${ongkirTeks}\nEstimasi Total: ${totalTeks}\nPembeli: ${nama} (${wa})\nKecamatan: ${kec}\nAlamat: ${alamat}\nBayar: ${bayar}${catatanOngkir}`;
       document.getElementById("teksPratinjauWA").textContent = teksPesanWATerakhir;
       document.getElementById("linkKirimWA").href = `https://wa.me/${waTujuan}?text=${encodeURIComponent(teksPesanWATerakhir)}`;
       const m = document.getElementById("modalPratinjauWA"); m.classList.remove("hidden"); m.classList.add("flex");
@@ -1408,7 +1475,7 @@
       const cocok = cariProdukLengkap(pertanyaan);
       const target = cocok[0] || (window.produkAktifId ? sumber.find((p) => String(p.id) === String(window.produkAktifId)) : null) || sumber[0] || null;
       const wa = normalisasiWa(target?.owner_phone || target?.wa || NOMOR_WA_ADMIN) || NOMOR_WA_ADMIN;
-      return { wa, tampilNomor: wa.startsWith("62") ? "0" + wa.slice(2) : wa, namaToko: target?.nama_toko || target?.toko || "Penjual Toko Berkah Limo", produk: target };
+      return { wa, tampilNomor: wa.startsWith("62") ? "0" + wa.slice(2) : wa, namaToko: target?.nama_toko || target?.toko || "Penjual Toko Berkah Limo ( Pasar Warga Depok )", produk: target };
     }
     function sinkronkanTombolWaCS() {}
     function tambahKeKeranjangDariCS(id, btnEl) {
@@ -1442,7 +1509,7 @@
           : `<span class="shrink-0 px-2 py-1 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-bold">Habis</span>`;
         return `<div role="button" tabindex="0" onclick="bukaDetailProdukDariCS(${idJs})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();bukaDetailProdukDariCS(${idJs});}" class="flex items-center gap-2.5 bg-[#FFFDF5] hover:bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 cursor-pointer transition">${thumb}<div class="min-w-0 flex-1"><div class="text-xs font-extrabold text-gray-900 leading-snug underline decoration-emerald-300/80 underline-offset-2">${escapeHTML(p.nama)}</div><div class="text-[10px] text-gray-500 truncate">${escapeHTML(p.kategori)}${ukuranLabel}${tokoLabel ? ` • ${escapeHTML(tokoLabel)}` : ""}</div><div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-xs font-extrabold text-amber-600">${formatRupiah(p.harga)}</span><span class="text-[10px] font-semibold text-gray-500">${stokLabel}</span></div></div>${tombol}</div>`;
       }).join("");
-      return `<div class="space-y-2"><div class="text-xs font-extrabold text-[#047857]">📦 Katalog Lengkap Toko Berkah Limo <span class="font-semibold text-gray-500">(ketuk produk untuk lihat detail)</span>:</div><div class="space-y-2">${kartu}</div><p class="text-xs text-gray-700 pt-1">Halo Kak, silakan ketuk produk untuk melihat detailnya atau klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p></div>`;
+      return `<div class="space-y-2"><div class="text-xs font-extrabold text-[#047857]">📦 Katalog Lengkap Toko Berkah Limo ( Pasar Warga Depok ) <span class="font-semibold text-gray-500">(ketuk produk untuk lihat detail)</span>:</div><div class="space-y-2">${kartu}</div><p class="text-xs text-gray-700 pt-1">Halo Kak, silakan ketuk produk untuk melihat detailnya atau klik <b>+ Keranjang</b> lalu lanjut checkout ya — kami siap bantu antarkan ke rumah Kakak!</p></div>`;
     }
     function bukaModalCS() {
       const m = document.getElementById("modalCS"); m.classList.remove("hidden"); m.classList.add("flex");
@@ -1470,7 +1537,7 @@
       const sumber = getProdukAktif();
       const { tampilNomor, namaToko } = dapatkanWaPenjualAktif(pertanyaan);
       const daftar = sumber.map((p, idx) => `${idx + 1}. Nama: ${p.nama} | Kategori: ${p.kategori} | Ukuran: ${p.berat_isi || "-"} | Harga: ${formatRupiah(p.harga)} | Stok: ${p.stok} | Toko: ${p.toko} (${p.kecamatan}) | WA Penjual: ${normalisasiWa(p.owner_phone || p.wa || NOMOR_WA_ADMIN)} | Deskripsi: ${p.deskripsi} | Bahan: ${p.bahan} | Manfaat: ${p.manfaat} | Halal: ${p.nomor_halal || "-"}`).join("\n");
-      return `Kamu adalah CS Pintar Toko Berkah Limo. Jawab HANYA dari data produk di bawah. DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
+      return `Kamu adalah CS Pintar Toko Berkah Limo ( Pasar Warga Depok ). Jawab HANYA dari data produk di bawah. DILARANG menyebut WA Admin atau mengatakan data produk belum tersedia selama daftar katalog ada. Jika detail tidak ada, arahkan ke WA Penjual (${namaToko} - ${tampilNomor}).\n\nKATALOG:\n${daftar}`;
     }
     function jawabLokalCerdas(pertanyaan) {
       const q = String(pertanyaan || "").toLowerCase();
